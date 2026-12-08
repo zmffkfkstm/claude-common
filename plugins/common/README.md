@@ -10,7 +10,19 @@
 | `plugins/common/skills/pitch-check` | 기획이 팔릴 만한지 체크리스트로 점검 |
 | `plugins/common/skills/session-handoff` | 세션 끝에 인수인계 문서 갱신 |
 
-## 다른 저장소에서 켜는 법
+## 모든 세션에서 자동으로 켜는 법 (권장)
+클라우드 환경의 **설정 스크립트**에 아래 두 줄을 넣는다. 그 환경으로 여는 세션이면 저장소와 상관없이 설치된다.
+이 저장소가 **공개**여야 설정 스크립트가 내려받을 수 있다.
+
+```bash
+claude plugin marketplace add zmffkfkstm/claude-common || true
+claude plugin install common@claude-common || true
+```
+
+- 환경이 여러 개면(예: `lantern-caravan`, `Default`) 각 환경에 넣는다.
+- 새 환경을 만들 때도 이 두 줄을 넣는다.
+
+## 저장소 하나에서만 켜는 법
 그 저장소의 `.claude/settings.json` 에 넣는다:
 
 ```json
@@ -26,8 +38,7 @@
 }
 ```
 
-- 이 저장소는 **비공개**다. 클라우드 세션에서 플러그인을 못 불러오면, 세션에 `claude-common` 저장소를 함께 붙인다.
-  붙이기만 해도 이 저장소의 `CLAUDE.md` 가 로드되어 공통 규칙이 적용된다.
+- 플러그인을 못 불러오면, 세션에 `claude-common` 저장소를 함께 붙인다. 붙이기만 해도 이 저장소의 `CLAUDE.md` 가 공통 규칙을 읽게 한다.
 - 내 컴퓨터의 Claude Code 에서는 한 줄로 설치해도 된다: `/plugin install common --marketplace zmffkfkstm/claude-common`
 
 ## 고치는 법
