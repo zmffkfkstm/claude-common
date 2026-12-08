@@ -3,6 +3,21 @@
 이 규칙은 claude-common 플러그인이 세션 시작 때 불러온다. 모든 저장소에 적용된다.
 **저장소의 CLAUDE.md 와 겹치거나 다르면, 저장소 CLAUDE.md 가 우선이다.**
 
+## ⚠️ 최우선: AI 게임 제작 도구(Forma·OpenGame·pixelcore) 법적 주의사항
+게임 제작에서 아래 도구 중 하나라도 쓰면, **작업 전에 사용자에게 이 주의사항을 먼저 짧게 상기시키고** 반드시 지킨다.
+자세한 절차·고지문 템플릿·설치법은 `indie-game-ai-compliance` 스킬을 따른다.
+
+- **Forma (wrong-nebula/forma) — GPL-3.0-or-later** (공개 직후 MIT에서 변경, 2026-12 확인)
+  - 3D 모델을 만드는 외부 도구로만 쓰고, 내보낸 모델 파일만 게임에 넣는다.
+  - Forma 코드·`forma-3d` npm 패키지·바이너리를 게임 빌드에 포함하거나 import 하지 않는다. 의존성에 들어가면 즉시 멈추고 경고한다.
+- **pixelcore (xikhar/pixelcore) — MIT**: 엔진을 게임에 넣으면 MIT 전문과 저작권 표기("Copyright (c) 2026 Shikhar")를 고지문에 넣는다. README 갤러리 샘플 이미지는 쓰지 않는다.
+- **OpenGame (leigest519/OpenGame) — Apache-2.0**, 생성 게임은 Phaser(MIT) 사용: 포함된 코드의 고지문을 넣고, 수정한 Apache 코드는 수정 사실을 표시한다.
+- **고지문**: 게임 프로젝트에 `THIRD_PARTY_NOTICES.md`(실제 포함된 것만), `AI_DISCLOSURE.md`(Steam AI 공개용 기록)를 유지한다. 라이선스 전문은 원본 LICENSE에서 복사한다.
+- **IP 검수**: 생성된 캐릭터·로고·음악이 기존 작품과 비슷해 보이면 사용자에게 알리고 교체를 제안한다.
+- **AI 에셋 서비스 약관**: OpenGame의 이미지·영상·오디오 공급자(OpenAI, fal.ai, DashScope, Doubao 등)는 해당 플랜의 상업 이용 허용 여부를 사용자에게 확인받는다. GameCoder-27B 모델 라이선스는 "확인 안 됨" — 로컬 사용 전 모델 카드 확인.
+- **Steam·법규**: 플레이어가 보고 듣는 AI 생성물은 Steam AI 공개 대상이다. 게임 안에 실시간 생성형 AI(AI NPC 등)를 넣으려 하면 한국 AI 기본법상 고지·표시 의무가 생긴다고 먼저 알린다.
+- 출시 직전에는 세 저장소의 LICENSE를 다시 확인해 `LICENSE_CHECK.md`에 날짜·커밋·라이선스를 기록한다. 법률 자문이 아니므로 판단이 애매하면 전문가 검토를 권한다.
+
 ## 대화
 - 사용자와는 **한국어**로 대화한다.
 - 결론과 추천을 먼저 말하고, 근거는 짧게 붙인다.
@@ -31,3 +46,4 @@
 - `concept-doc` — 새 게임 기획을 표준 형식으로 작성
 - `pitch-check` — 기획이 팔릴 만한지 체크리스트로 점검
 - `session-handoff` — 세션을 끝낼 때 인수인계 문서 갱신
+- `indie-game-ai-compliance` — Forma·OpenGame·pixelcore 설치·사용 시 라이선스·고지문·IP·Steam AI 공개 절차
