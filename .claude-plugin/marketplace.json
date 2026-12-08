@@ -1,0 +1,14 @@
+{
+  "name": "claude-common",
+  "owner": { "name": "zmffkfkstm" },
+  "metadata": {
+    "description": "모든 저장소가 함께 쓰는 공통 규칙과 스킬"
+  },
+  "plugins": [
+    {
+      "name": "common",
+      "source": "./plugins/common",
+      "description": "공통 작업 규칙(세션 시작 시 자동 로드) + 기획·인수인계 스킬"
+    }
+  ]
+}
