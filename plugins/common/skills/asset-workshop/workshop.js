@@ -32,6 +32,9 @@ const HELP = `게임 리소스 공방 명령줄 도구
       휴대폰에서 주소를 열고 "홈 화면에 추가" → 앱처럼 실행. 인터넷이 되면 참고 자료(위키미디어 공용) 찾기도 됨
   node workshop.js hero-sheet [옵션]            3D 시트 (가로로 이어 붙임)
       --kind walk|idle|ready|turn  --frames 8  --size 256 (나머지는 hero 와 같음)
+  node workshop.js basket <바구니> [옵션]        작업 바구니를 같은 설정으로 다시 뽑기 (+ basket_manifest.json)
+      <바구니> = '게임에 보내기'로 복사한 글을 담은 파일 · JSON 글자 · basket.json · basket_<게임>.zip
+      --game 이름 (그 게임 항목만)  --ids a,b (고른 항목만)  --list (뽑지 않고 목록만)
 
   공통: --out <폴더 또는 파일>  (기본: ./workshop_out)
         --style lantern|pastel|neon|dark|pixel|forest   다른 게임 풍으로 (색·재질·소리·도트, 파일 이름 앞말)
@@ -212,6 +215,60 @@ async function hero(o, sheet) {
   }, true);
 }
 
+/* ---------- 바구니: 페이지의 '게임에 보내기'·zip 목록을 같은 설정으로 다시 뽑는다 ---------- */
+const KIND = { sfx: '효과음', vfx: '이펙트', ui: 'UI', hero: '캐릭터' };
+function unzipFile(buf, want) { // 압축 안 함(0)·deflate(8) 만
+  const z = require('zlib'); let e = buf.length - 22; while (e >= 0 && buf.readUInt32LE(e) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('zip 파일이 아니에요');
+  let p = buf.readUInt32LE(e + 16); const n = buf.readUInt16LE(e + 10);
+  for (let i = 0; i < n; i++) {
+    const m = buf.readUInt16LE(p + 10), cs = buf.readUInt32LE(p + 20), nl = buf.readUInt16LE(p + 28), xl = buf.readUInt16LE(p + 30), cl = buf.readUInt16LE(p + 32), lo = buf.readUInt32LE(p + 42);
+    const name = buf.slice(p + 46, p + 46 + nl).toString('utf8'); p += 46 + nl + xl + cl;
+    if (path.basename(name) !== want) continue;
+    const d = lo + 30 + buf.readUInt16LE(lo + 26) + buf.readUInt16LE(lo + 28), raw = buf.slice(d, d + cs);
+    return m === 8 ? z.inflateRawSync(raw) : raw;
+  }
+  throw new Error(`zip 안에 ${want} 가 없어요`);
+}
+function readBasket(src) {
+  let t = fs.existsSync(src) ? fs.readFileSync(src) : Buffer.from(String(src));
+  if (t[0] === 0x50 && t[1] === 0x4b) t = unzipFile(t, 'basket.json');
+  t = t.toString('utf8'); const i = t.search(/[[{]/);
+  if (i < 0) throw new Error('바구니 JSON 을 찾지 못했어요 (“공방 바구니 … 넣어줘” 다음의 { … } 부분)');
+  let j; try { j = JSON.parse(t.slice(i)) } catch (e) { throw new Error('바구니 JSON 이 잘렸거나 깨졌어요: ' + e.message) }
+  if (Array.isArray(j)) j = { items: j };
+  if (!Array.isArray(j.items)) throw new Error('바구니에 items 가 없어요');
+  return j;
+}
+async function basket(o) {
+  if (!o._[1]) throw new Error('바구니를 주세요: 복사한 글을 담은 파일, JSON, basket.json 또는 basket_<게임>.zip');
+  const B = readBasket(o._[1]), game = typeof o.game === 'string' ? o.game : B.game;
+  let its = B.items.filter(x => x && KIND[x.kind] && x.data && (!game || !x.game || x.game === game));
+  if (typeof o.ids === 'string') { const w = o.ids.split(',').map(s => s.trim()); its = its.filter(x => w.includes(x.id)) }
+  if (!its.length) throw new Error(`뽑을 항목이 없어요${game ? ` (게임: ${game})` : ''}. 바구니 안 게임: ${[...new Set(B.items.map(x => x && x.game))].join(', ')}`);
+  if (o.list) { for (const x of its) console.log(`${x.id}\t${KIND[x.kind]}\t${x.name}\t${x.game || ''}\t${x.style || ''}`); return [] }
+  const dir = path.resolve(o.out && o.out !== true ? o.out : 'workshop_out'); fs.mkdirSync(dir, { recursive: true });
+  const man = await withPage(async page => {
+    const out = [];
+    for (const x of its) {
+      try {
+        const r = await page.evaluate(async x => {
+          const f = await WORKSHOP.basket.file(x), u = f.data; let s = '';
+          for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+          return { name: f.name, b64: btoa(s) };
+        }, x);
+        const f = path.join(dir, r.name); fs.writeFileSync(f, Buffer.from(r.b64, 'base64'));
+        out.push({ id: x.id, kind: x.kind, name: x.name, game: x.game || game, style: x.style, file: f });
+      } catch (e) { out.push({ id: x.id, kind: x.kind, name: x.name, game: x.game || game, error: e.message.split('\n')[0] }) }
+    }
+    return out;
+  }, its.some(x => x.kind === 'hero'));
+  const mf = path.join(dir, 'basket_manifest.json');
+  fs.writeFileSync(mf, JSON.stringify({ tool: 'asset-workshop', game, sent: B.at, made: new Date().toISOString(), items: man }, null, 1));
+  for (const m of man) console.error(m.error ? `  ✗ ${KIND[m.kind]} · ${m.name}: ${m.error}` : `  ${KIND[m.kind]} · ${m.name} → ${path.basename(m.file)}`);
+  return [...man.filter(m => m.file).map(m => m.file), mf];
+}
+
 function single(web) {
   const t = localThree();
   if (!t) throw new Error('three.js 를 받지 못했어요 (registry.npmjs.org 접속 필요)');
@@ -288,6 +345,7 @@ async function list() {
     else if (c === 'web') files = await web(o);
     else if (c === 'hero') files = await hero(o, false);
     else if (c === 'hero-sheet') files = await hero(o, true);
+    else if (c === 'basket') files = await basket(o);
     else return console.log(HELP);
     for (const f of files) console.log(f);
   } catch (e) { console.error('오류: ' + e.message); process.exit(1) }

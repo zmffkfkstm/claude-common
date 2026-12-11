@@ -11,7 +11,7 @@
 | `plugins/common/skills/session-handoff` | 세션 끝에 인수인계 문서 갱신 |
 | `plugins/common/skills/indie-game-ai-compliance` | Forma·OpenGame·pixelcore 사용 시 라이선스·고지문·IP·Steam AI 공개 주의사항 |
 | `plugins/common/skills/creative-answer` | 흔하지 않은 답 내기. 평가 기록(state.md·history.md)이 이 저장소에 쌓인다 |
-| `plugins/common/skills/asset-workshop` | 효과음·이펙트·UI·3D 캐릭터 시트를 코드로 만드는 공방. 스타일을 골라 어느 기획에나. 참고 자료(레퍼런스) 찾기 (명령줄 + 아티팩트 페이지·채팅 + 웹 판) |
+| `plugins/common/skills/asset-workshop` | 효과음·이펙트·UI·3D 캐릭터 시트를 코드로 만드는 공방. 스타일을 골라 어느 기획에나. 말을 재료·동작·느낌으로 풀어 새로 조합, 작업 바구니 → 게임에 보내기, 참고 자료 찾기 (명령줄 + 아티팩트 페이지·채팅 + 웹 판) |
 | `docs/` | 공방 **웹 판** — https://zmffkfkstm.github.io/claude-common/ (GitHub Pages, 휴대폰 홈 화면에 추가해 앱처럼 씀). `asset-workshop/workshop.js web` 으로 만든다 |
 
 ## 모든 세션에서 자동으로 켜는 법 (권장)
