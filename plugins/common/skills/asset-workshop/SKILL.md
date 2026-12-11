@@ -12,13 +12,18 @@ Claude 가 만든 **절차 생성 도구**. 외부 AI 서비스·API 키 없이 
 |---|---|
 | `workshop.html` | 도구 본체. 한 장짜리 페이지 (효과음 / 이펙트 / UI / 캐릭터 탭 + 맨 위 채팅 칸 + 스타일 고르기) |
 | `workshop.js` | 명령줄 도구. `workshop.html` 을 그대로 불러 파일을 뽑는다 |
+| `resource-workshop-offline.html` | **Claude 없이 따로 쓰는 판.** three.js 를 안에 넣은 한 파일. 인터넷 없이도 된다 (`workshop.js offline` 으로 만듦) |
 
 ## 어디서 어떻게 쓰나
 - **모바일 앱·브라우저**: 아티팩트 페이지 → https://claude.ai/artifact/DKvrN5aWVLuEkGWCxuKPyV
   (소유자 전용 링크. 만들기·미리 보기·저장까지 화면에서 된다)
 - **클라우드·PC 세션**: 사용자가 "효과음 몇 개 뽑아줘" 처럼 말하면 Claude 가 명령줄 도구를 돌린다.
   스킬 폴더 경로는 이 스킬을 불렀을 때 표시되는 기본 폴더(Base directory)다. 아래에서 `$W` 로 적는다.
-- **내 컴퓨터에서 직접**: `workshop.html` 을 더블클릭해도 된다 (저장은 일반 다운로드. 채팅은 페이지가 아는 말만).
+- **Claude 없이 PC 에서 따로**: `resource-workshop-offline.html` 을 내려받아 더블클릭 (Chrome·Edge·Safari).
+  인터넷·로그인 필요 없음. 저장은 일반 다운로드. 채팅은 페이지가 아는 말만(토큰 0), 못 하는 말은 개선 요청으로 이 브라우저에 쌓임('모두 복사' → Claude Code 에 붙여 넣기).
+  공유 저장소(db)·페이지 안 Claude 는 없다. 글꼴은 인터넷이 있을 때만 Gowun Batang, 없으면 기본 글꼴.
+- **Claude 없이 모바일에서**: 휴대폰은 내려받은 HTML 파일을 바로 실행하기 어렵다 (iPhone 파일 앱 미리보기는 스크립트가 안 돎, Android 는 기기·앱마다 다름 — 확인 안 됨).
+  웹 주소로 올려 두고 브라우저에서 '홈 화면에 추가' 하는 방식을 쓴다 (사용자가 공개 웹 주소에 올리는 데 동의했을 때만).
 
 ## 무엇을 만들 수 있나
 | 탭 | 만드는 것 | 바꿀 수 있는 것 |
@@ -129,4 +134,6 @@ python pipeline/gen.py import --lane sfx --id pick_gold --file out/sfx_coin_v2.w
 - 고친 뒤 `node $W/workshop.js list` 와 `sfx`·`vfx`·`ui`·`hero` 를 한 번씩 돌려 확인하고,
   아티팩트도 새 버전으로 올린다 (publish_files, slug `63d23d1b-2551-427d-bb31-823c571e3794`, 파일 `workshop.html` → `index.html`).
   선언된 기능: `downloads`(파일 저장), `sample`(채팅에서 Claude 호출), `db`(보관·개선 요청). 선언은 새 버전에도 그대로 유지된다.
+- 고친 뒤 오프라인 판도 다시 만든다: `node $W/workshop.js offline --out $W/resource-workshop-offline.html`
+  (three.js MIT 라이선스 전문이 파일 안 주석으로 들어간다. 지우지 않는다)
 - 고친 뒤 `plugins/common/.claude-plugin/plugin.json` 의 `version` 을 올린다.

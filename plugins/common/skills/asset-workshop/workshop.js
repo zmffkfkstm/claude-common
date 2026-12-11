@@ -26,6 +26,8 @@ const HELP = `게임 리소스 공방 명령줄 도구
       --elev 0.12  --dist 5.4  --t 0~1  --bg none|field|dark  --size 512
       --skin base|crimson|teal|night|mage|monk (기본|심홍|청록|밤하늘|도사|승려)  --cloak #hex --capelet #hex --scarf #hex --eye #hex
       --look '{"hatType":"hood","weapon":"staff","lantern":false,"headScale":1.2,"cloak":"#33264f"}'
+  node workshop.js offline [--out 파일.html]    인터넷·Claude 없이 도는 한 파일짜리 페이지 (three.js 내장)
+      PC 에서 더블클릭하면 브라우저로 열린다. 채팅은 페이지가 아는 말만(토큰 0), 못 하는 말은 개선 요청으로 쌓임
   node workshop.js hero-sheet [옵션]            3D 시트 (가로로 이어 붙임)
       --kind walk|idle|ready|turn  --frames 8  --size 256 (나머지는 hero 와 같음)
 
@@ -49,7 +51,7 @@ function args(a) {
 const num = (v, d) => v === undefined || v === true ? d : Number(v);
 function outPath(o, def) {
   const out = o.out || 'workshop_out';
-  if (/\.(wav|png)$/i.test(out)) { fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true }); return path.resolve(out) }
+  if (/\.(wav|png|html)$/i.test(out)) { fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true }); return path.resolve(out) }
   fs.mkdirSync(out, { recursive: true }); return path.resolve(out, def);
 }
 function multi(file, i, n) { return n > 1 ? file.replace(/(\.\w+)$/, `_v${i + 1}$1`) : file }
@@ -208,6 +210,22 @@ async function hero(o, sheet) {
   }, true);
 }
 
+function offline(o) {
+  const t = localThree();
+  if (!t) throw new Error('three.js 를 받지 못했어요 (registry.npmjs.org 접속 필요)');
+  const src = fs.readFileSync(path.join(t, 'build', 'three.module.min.js'), 'utf8'), lic = fs.readFileSync(path.join(t, 'LICENSE'), 'utf8');
+  if (/<\/script|<!--/i.test(src)) throw new Error('three.js 안에 HTML 에 넣을 수 없는 글자가 있어요');
+  let s = fs.readFileSync(HTML, 'utf8');
+  const sw = (a, b) => { if (!s.includes(a)) throw new Error('workshop.html 에서 찾지 못함: ' + a); s = s.replace(a, () => b) }; // 함수로 넘겨야 three.js 안의 $& 같은 글자가 치환 기호로 안 읽힌다
+  s = s.replace(/<script type="importmap">[\s\S]*?<\/script>\n?/, '');
+  sw("import('three')", 'import(window.__THREE__)');
+  s = s.replace(/<title>([^<]*)<\/title>/, '<title>$1 (오프라인)</title>');
+  sw('<script type="module">', `<!-- three.js ${THREE_VER} 을 이 파일 안에 넣어 인터넷 없이 3D 를 그린다. 아래는 three.js 의 MIT 라이선스 전문.\n${lic.replace(/--/g, '- -')}\n-->\n<script type="text/plain" id="three-src">${src}</script>\n<script>window.__THREE__=URL.createObjectURL(new Blob([document.getElementById('three-src').textContent],{type:'text/javascript'}))</script>\n<script type="module">`);
+  const f = outPath(o, 'resource-workshop-offline.html');
+  if (!/\.html$/i.test(f)) throw new Error('--out 은 폴더 또는 .html 파일');
+  fs.writeFileSync(f, s); return [f];
+}
+
 async function list() {
   const E = engine();
   console.log('효과음 (sfx):'); for (const p of E.PRE) console.log(`  ${p.id.padEnd(9)} ${p.n}  [${p.cat}${p.loop ? ', 반복' : ''}]`);
@@ -229,6 +247,7 @@ async function list() {
     else if (c === 'sfx') files = sfx(o);
     else if (c === 'vfx') files = await vfx(o);
     else if (c === 'ui') files = await ui(o);
+    else if (c === 'offline') files = offline(o);
     else if (c === 'hero') files = await hero(o, false);
     else if (c === 'hero-sheet') files = await hero(o, true);
     else return console.log(HELP);
