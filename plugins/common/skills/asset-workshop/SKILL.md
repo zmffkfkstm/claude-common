@@ -65,9 +65,13 @@ Claude 가 만든 **절차 생성 도구**. 외부 AI 서비스·API 키 없이 
 ## 참고 자료 (레퍼런스)
 채팅 칸 아래 **'참고 자료'** 칸. 페이지가 직접 한다 (토큰 0).
 - **웹에서 찾기** (웹 판·파일로 연 판, 인터넷이 될 때): 위키미디어 공용(commons.wikimedia.org)의 열린 라이선스 그림·소리를 찾는다. 키 필요 없음.
-  - 채팅에 "등불 레퍼런스", "총소리 레퍼런스 찾아줘" 라고 적어도 된다. 한국어 낱말은 작은 단어표(`KO_EN`)로 영어 검색어로 바꾼다.
+  - 채팅에 "등불 레퍼런스", "검 도트 레퍼런스", "등불 사진 레퍼런스", "총소리 레퍼런스" 처럼 적어도 된다. 한국어 낱말은 작은 단어표(`KO_EN`)로 영어 검색어로 바꾼다.
+  - 종류: **그림(일러스트, 기본)** → `filetype:drawing`(벡터 그림), 적으면 `illustration` 을 붙여 한 번 더 / **도트** → `"pixel art"` / **사진** / **소리**. 검색어 표는 `RQ`.
+    마지막에 고른 종류를 기억하고, 픽셀 스타일이면 도트가 기본이다. 실제 위키미디어에서 이 검색어들이 얼마나 잘 맞는지는 이 세션에서 확인하지 못했다(요청 제한으로 막힘).
   - **못 알아듣는 말**은 개선 요청으로 남기면서 참고 자료도 같이 찾는다. 결과를 고르면 그 요청에 붙는다(`refs`, 최대 3개).
-- **그림 고르기/올리기/붙여 넣기** → 색 6개를 뽑는다 → **'이 색으로 스타일'** 을 누르거나 "이 그림 색으로 해줘" 라고 하면 그 색으로 스타일(✦, 앞말 `ref…`)을 만든다.
+- **찾은 그림을 누르면** 색 6개를 뽑아 **지금 탭에 바로 입힌다** (`refApply`): UI → 고른 UI 의 바탕·테두리·포인트, 이펙트 → 고른 이펙트 색, 캐릭터 → 망토·어깨·장식·목도리. 채팅에 '되돌리기' 버튼이 같이 뜬다. 효과음 탭은 색을 쓰지 않는다.
+- **올린·붙여 넣은 그림**은 바로 입히지 않고 '지금 탭에 입히기' / '이 색으로 스타일' 버튼으로 고른다. "이 그림 색으로 해줘" 라고 하면 그 색으로 스타일(✦, 앞말 `ref…`)을 만든다.
+- 웹 판은 그림의 **색만** 쓴다. 모양·분위기까지 맞추려면 claude.ai 판에서 'Claude에게 보여 주기' 를 쓰거나 Claude Code 에 레퍼런스를 주고 맡긴다.
 - **claude.ai 판**: 올린 그림을 **'Claude에게 보여 주기'** → Claude 가 그림의 색·재질·모양·분위기를 동작(스타일·UI·이펙트 색·외형)으로 옮긴다. 그림 1장(최대 768px JPEG)만큼 토큰이 더 든다.
 - 자료는 **참고용**이다. 찾은 그림·소리를 게임 에셋으로 그대로 쓰지 않는다. 쓰려면 출처 페이지의 라이선스·작가 표기를 따르고 사용자가 정한다.
 - 사이트가 그림 픽셀 읽기를 막으면(CORS) 색을 못 뽑는다 → 그림을 저장해서 올리게 안내한다. 위키미디어 업로드 서버가 이를 허용하는지는 이 세션에서 확인하지 못했다(확인 안 됨, 막히면 안내문이 뜸).
@@ -146,7 +150,7 @@ python pipeline/gen.py import --lane sfx --id pick_gold --file out/sfx_coin_v2.w
 - 페이지 API `window.WORKSHOP`: `sfx.list() / sfx.wav(id, seed, {p,t,b,r,c})`, `vfx.list() / vfx.png(id, {size,color,seed})`,
   `ui.list() / ui.png(id 또는 레시피, {seed})`, `hero.render(opts) / hero.sheet(opts) / hero.apply(opts) / hero.addSkin(name, look)`,
   `style.list() / style.set(id) / style.get()`, `chat.local(말)`, `saveFile(name, blob, zipIt)`,
-  `ref.query(말) / ref.search(검색어, 'img'|'snd') / ref.use(자료, blob?) / ref.style() / ref.palette(그림) / ref.state()`.
+  `ref.query(말) / ref.search(검색어, 'draw'|'pixel'|'photo'|'snd') / ref.use(자료, blob?) / ref.apply() / ref.style() / ref.palette(그림) / ref.state()`.
 - 고친 뒤 `node $W/workshop.js list` 와 `sfx`·`vfx`·`ui`·`hero` 를 한 번씩 돌려 확인하고,
   아티팩트도 새 버전으로 올린다 (publish_files, slug `63d23d1b-2551-427d-bb31-823c571e3794`, 파일 `workshop.html` → `index.html`).
   선언된 기능: `downloads`(파일 저장), `sample`(`images:true`, 채팅·그림 보기에서 Claude 호출), `db`(보관·개선 요청). 선언은 새 버전에도 그대로 유지된다.

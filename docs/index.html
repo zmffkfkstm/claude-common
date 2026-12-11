@@ -122,7 +122,7 @@ input[type=color]{width:100%;height:44px;border:1px solid var(--line);border-rad
 .rres{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 2px}
 .rit{flex:0 0 156px;scroll-snap-align:start;display:grid;gap:4px;align-content:start;background:#1c1732;border:1px solid var(--line);border-radius:12px;padding:6px;font-size:12px}
 .rpick{display:grid;gap:4px;padding:0;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer;border-radius:8px}
-.rit img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:#2c2644}
+.rit img{width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:8px;background:#e6e0ee}
 .rit b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}.rit small{color:var(--mute);overflow-wrap:anywhere}.rit a{color:var(--teal)}.rit audio{width:100%;height:36px}.rit .mini{margin:0;justify-self:start;min-height:32px}
 .rcur{display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;background:#1c1732;border:1px solid var(--gold);border-radius:12px;padding:8px;margin-top:6px}
 .rcur img{width:64px;height:48px;object-fit:cover;border-radius:6px}.rct{flex:1 1 160px;color:var(--ink);overflow-wrap:anywhere}
@@ -156,7 +156,7 @@ input[type=color]{width:100%;height:44px;border:1px solid var(--line);border-rad
     <p class="chint" id="chint">쉬운 말은 이 페이지가 바로 처리해요 (토큰 0).</p>
     <details class="ref" id="ref"><summary>참고 자료 · 웹에서 찾기 · 그림 올리기</summary>
       <div class="rbar">
-        <form id="rform" class="rform" hidden><input id="rq" autocomplete="off" enterkeyhint="search" placeholder="예: 등불, lantern, 총소리" aria-label="찾을 참고 자료"><select id="rk" aria-label="자료 종류"><option value="img">그림</option><option value="snd">소리</option></select><button class="btn">찾기</button></form>
+        <form id="rform" class="rform" hidden><input id="rq" autocomplete="off" enterkeyhint="search" placeholder="예: 등불, lantern, 총소리" aria-label="찾을 참고 자료"><select id="rk" aria-label="자료 종류"><option value="draw">그림(일러스트)</option><option value="pixel">도트</option><option value="photo">사진</option><option value="snd">소리</option></select><button class="btn">찾기</button></form>
         <label class="btn rup" for="rfile">그림 올리기</label><input type="file" id="rfile" accept="image/*" class="vh">
       </div>
       <div class="rres" id="rres" hidden></div>
@@ -846,21 +846,32 @@ const REF={cur:null,last:null,ctl:null,items:[]};let IMG=false;
 const KO_EN=[[/등불|등롱|초롱|랜턴/,'lantern'],[/등잔|촛불|양초/,'candle'],[/총|사격|화승총|권총/,'gunshot'],[/대포/,'cannon'],[/폭발|터지/,'explosion'],[/발소리|발걸음/,'footsteps'],[/(^|\s)문(?!양)/,'door'],[/칼|검(?!사|은|정)/,'sword'],[/마법|주문/,'magic'],[/불꽃|모닥불|(^|\s)불(?!러|어)/,'fire'],[/파도|바다|강물|(^|\s)물(?!건)/,'water'],[/얼음|겨울|눈꽃/,'ice'],[/번개|전기/,'lightning'],[/바람/,'wind'],[/비(?=\s|$|가|소리)|빗소리/,'rain'],[/숲|나무(?!결)/,'forest'],[/성벽|성채|궁궐|궁전|(^|\s)성(?=\s|$|을|이|의)/,'castle'],[/(^|\s)용(?!사)/,'dragon'],[/마차|수레/,'carriage'],[/상단|상인|시장|장터/,'market'],[/밤하늘|(^|\s)밤|(^|\s)달(?=\s|$|빛)/,'night sky'],[/사막|모래/,'desert'],[/동굴/,'cave'],[/유령|귀신|혼불/,'ghost'],[/해골|뼈/,'skeleton'],[/늑대/,'wolf'],[/고양이/,'cat'],[/까마귀|(^|\s)새(?!로|벽|롭)/,'bird'],[/종소리|방울|(^|\s)종(?=\s|$|을|이)/,'bell'],[/(^|\s)북(?=\s|$|을|소리)|타악/,'drum'],[/동전|금화|(^|\s)돈/,'coins'],[/보석|수정/,'gem'],[/갑옷|투구/,'armor'],[/방패/,'shield'],[/(^|\s)활(?=\s|$|을)|화살/,'bow arrow'],[/지팡이/,'staff'],[/두루마리|종이/,'paper scroll'],[/한지/,'hanji paper'],[/옻칠/,'lacquerware'],[/단청/,'dancheong'],[/한옥|기와/,'hanok'],[/연기/,'smoke'],[/꽃잎|벚꽃|(^|\s)꽃/,'flower'],[/버튼/,'game button'],[/아이콘/,'icon'],[/무늬|문양|패턴/,'pattern'],[/금속|쇠|철판/,'metal texture'],[/나무결|목재/,'wood texture'],[/(^|\s)돌(?!려|아)|바위/,'stone texture'],[/파스텔/,'pastel'],[/네온/,'neon'],[/픽셀|도트/,'pixel art'],[/수채/,'watercolor'],[/스팀펑크/,'steampunk'],[/사이버/,'cyberpunk'],[/중세/,'medieval'],[/조선/,'joseon'],[/몬스터|괴물/,'monster'],[/슬라임/,'slime'],[/기사|전사/,'knight'],[/마법사|도사/,'wizard'],[/승려|스님/,'monk'],[/노을/,'sunset']];
 const SNDEN=new Set(['gunshot','cannon','explosion','footsteps','door','sword','magic','fire','water','lightning','wind','rain','bell','drum','coins','bird','wolf','cat']);
 const SNDW=/소리|효과음|음향|사운드|울음|목소리/,REFCMD=/레퍼런스|참고\s?자료|자료\s?(좀\s?)?(찾|검색)|(그림|사진|이미지|소리)\s?(좀\s?)?(찾|검색)|검색해|찾아\s?봐/;
+const RMODE={draw:'그림',pixel:'도트',photo:'사진',snd:'소리'};REF.mode=RMODE[LSg('lantern_workshop_refmode','draw')]?LSg('lantern_workshop_refmode','draw'):'draw';
 function refQuery(msg){const m=msg.toLowerCase(),en=[];for(const[re,w]of KO_EN)if(re.test(m)&&!en.includes(w))en.push(w);
-  const ko=m.replace(/[?!.,"'“”‘’]/g,' ').split(/\s+/).map(strip).filter(w=>w&&!FILL.has(w)&&!/레퍼런스|참고|자료|찾|검색|그림|사진|이미지|소리|효과음/.test(w));
-  return{q:(en.length?en.slice(0,3).join(' '):ko.slice(0,3).join(' ')).trim().slice(0,80),kind:!/그림|사진|이미지|색|모양|무늬/.test(m)&&(SNDW.test(m)||(tabNow==='sfx'&&en.some(w=>SNDEN.has(w))))?'snd':'img'}}
-async function refSearch(q,kind){$('#ref').open=true;$('#rq').value=q;$('#rk').value=kind;
+  const ko=m.replace(/[?!.,"'“”‘’]/g,' ').split(/\s+/).map(strip).filter(w=>w&&!FILL.has(w)&&!/레퍼런스|참고|자료|찾|검색|그림|사진|이미지|소리|효과음|일러스트|도트|픽셀|실사/.test(w));
+  const snd=!/그림|사진|이미지|색|모양|무늬|일러스트|도트|픽셀/.test(m)&&(SNDW.test(m)||(tabNow==='sfx'&&en.some(w=>SNDEN.has(w))));
+  const kind=snd?'snd':/사진|실사/.test(m)?'photo':/도트|픽셀/.test(m)?'pixel':/일러스트|그림체|드로잉|그린 그림/.test(m)?'draw':ST.px?'pixel':REF.mode;
+  const terms=en.filter(w=>w!=='pixel art');return{q:(terms.length?terms.slice(0,3).join(' '):ko.slice(0,3).join(' ')).trim().slice(0,80),kind}}
+// 종류마다 검색어를 차례로: 결과가 6개 미만이면 다음 검색어를 한 번 더 (최대 2번 요청)
+const RQ={photo:q=>[q+' filetype:bitmap'],draw:q=>[q+' filetype:drawing',q+' illustration filetype:bitmap'],pixel:q=>[q+' "pixel art" filetype:bitmap',q+' pixel art'],snd:q=>[q+' filetype:audio']};
+async function refSearch(q,kind){if(kind==='img'||!RMODE[kind])kind=REF.mode;$('#ref').open=true;$('#rq').value=q;$('#rk').value=kind;
   if(!NET){say('ai','이 화면(claude.ai)에서는 다른 사이트 접속이 막혀 있어 웹에서 찾지 못해요. 그림을 올리면 색을 뽑아 쓸 수 있고, 웹 판에서는 바로 찾아 줘요: '+WEB,'0 토큰');return}
-  if(!q){say('ai','무엇을 찾을지 적어 주세요 (예: 등불 레퍼런스, 총소리 레퍼런스)','0 토큰');return}
-  if(REF.ctl)REF.ctl.abort();const ctl=REF.ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),12000),rr=$('#rres');rr.hidden=false;rr.textContent='찾는 중…';
-  const snd=kind==='snd',v=snd?'vi':'ii',p=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',generator:'search',gsrnamespace:'6',gsrlimit:'12',gsrsearch:q+(snd?' filetype:audio':' filetype:bitmap'),prop:snd?'videoinfo':'imageinfo'});
-  p.set(v+'prop','url|mime|extmetadata'+(snd?'|derivatives':''));p.set(v+'extmetadatafilter','LicenseShortName|Artist');if(!snd)p.set('iiurlwidth','320');
-  try{const r=await fetch('https://commons.wikimedia.org/w/api.php?'+p,{signal:ctl.signal});if(!r.ok){const e=new Error('HTTP '+r.status);e.code=r.status;throw e}const j=await r.json(),pg=(j&&j.query&&j.query.pages)||[];
-    const u=x=>/^https:\/\//.test(String(x||''))?String(x):'';
-    REF.items=(Array.isArray(pg)?pg:Object.values(pg)).sort((a,b)=>(a.index||0)-(b.index||0)).map(g=>{const ii=(g.videoinfo||g.imageinfo||[])[0]||{},md=ii.extmetadata||{},tx=k=>String((md[k]&&md[k].value)||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,60);
-      const mp3=(Array.isArray(ii.derivatives)?ii.derivatives:[]).find(d=>/mpeg|mp3/i.test(String(d.type||d.src||'')));
-      return{title:String(g.title||'').replace(/^File:/,'').replace(/\.[a-z0-9]+$/i,'').slice(0,60),page:u(ii.descriptionurl),src:u(mp3&&mp3.src)||u(ii.url),thumb:u(ii.thumburl)||u(ii.url),lic:tx('LicenseShortName'),by:tx('Artist'),kind}}).filter(x=>x.src&&x.page);
-    refList();say('ai',REF.items.length?`참고 자료 ${REF.items.length}개 (위키미디어 공용, “${q}”). ${snd?'들어 보고 “이걸로 참고”를 누르면':'그림을 누르면 그 색을 뽑아'} ${REF.last?'개선 요청에 붙여요':snd?'참고 중으로 둬요':'스타일로 쓸 수 있어요'}.`:`“${q}” 로는 못 찾았어요. 다른 말이나 영어로 찾아 보세요.`,'0 토큰')}
+  if(!q){say('ai','무엇을 찾을지 적어 주세요 (예: 등불 레퍼런스, 검 도트 레퍼런스, 총소리 레퍼런스)','0 토큰');return}
+  if(REF.ctl)REF.ctl.abort();const ctl=REF.ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),15000),rr=$('#rres');rr.hidden=false;rr.textContent='찾는 중…';
+  const snd=kind==='snd',v=snd?'vi':'ii',u=x=>/^https:\/\//.test(String(x||''))?String(x):'',seen=new Set(),items=[];
+  try{for(const gq of RQ[kind](q)){
+      const p=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',generator:'search',gsrnamespace:'6',gsrlimit:'12',gsrsearch:gq,prop:snd?'videoinfo':'imageinfo'});
+      p.set(v+'prop','url|mime|extmetadata'+(snd?'|derivatives':''));p.set(v+'extmetadatafilter','LicenseShortName|Artist');if(!snd)p.set('iiurlwidth','320');
+      const r=await fetch('https://commons.wikimedia.org/w/api.php?'+p,{signal:ctl.signal});if(!r.ok){const e=new Error('HTTP '+r.status);e.code=r.status;throw e}
+      const j=await r.json(),pg=(j&&j.query&&j.query.pages)||[];
+      for(const g of(Array.isArray(pg)?pg:Object.values(pg)).sort((a,b)=>(a.index||0)-(b.index||0))){if(seen.has(g.pageid))continue;seen.add(g.pageid);
+        const ii=(g.videoinfo||g.imageinfo||[])[0]||{},md=ii.extmetadata||{},tx=k=>String((md[k]&&md[k].value)||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,60);
+        const mp3=(Array.isArray(ii.derivatives)?ii.derivatives:[]).find(d=>/mpeg|mp3/i.test(String(d.type||d.src||'')));
+        const it={title:String(g.title||'').replace(/^File:/,'').replace(/\.[a-z0-9]+$/i,'').slice(0,60),page:u(ii.descriptionurl),src:u(mp3&&mp3.src)||u(ii.url),thumb:u(ii.thumburl)||u(ii.url),lic:tx('LicenseShortName'),by:tx('Artist'),kind:snd?'snd':'img'};
+        if(it.src&&it.page)items.push(it)}
+      if(items.length>=6)break}
+    REF.items=items.slice(0,16);refList();
+    say('ai',REF.items.length?`${RMODE[kind]} 참고 자료 ${REF.items.length}개 (위키미디어 공용, “${q}”). ${snd?'들어 보고 “이걸로 참고”를 누르면 참고 중으로 둬요':'그림을 누르면 그 색을 지금 탭에 바로 입혀요'}${REF.last?' · 고른 자료는 개선 요청에도 붙어요':''}.`:`“${q}” ${RMODE[kind]}(으)로는 못 찾았어요. 종류를 바꾸거나 다른 말·영어로 찾아 보세요.`,'0 토큰')}
   catch(e){if(REF.ctl!==ctl)return;rr.textContent='';rr.hidden=true;say('ai',e.name==='AbortError'?'찾기가 너무 오래 걸려서 멈췄어요':navigator.onLine===false?'인터넷이 끊겨 있어 참고 자료를 찾지 못했어요':e.code===429||navigator.onLine?'위키미디어에 연결하지 못했어요. 요청이 몰려 잠시 막혔을 수 있어요 — 1~2분 뒤 다시 찾아 주세요':'참고 자료를 찾지 못했어요 (인터넷 연결을 확인해 주세요)','0 토큰')}
   finally{clearTimeout(tm);if(REF.ctl===ctl)REF.ctl=null}}
 function refList(){const rr=$('#rres');rr.replaceChildren();rr.hidden=!REF.items.length;
@@ -883,38 +894,51 @@ async function refUse(x,blob){const cur={title:x.title||'참고 자료',page:x.p
   REF.cur=cur;refCur();
   if(REF.last){const q=K.req.find(r=>r.id===REF.last);if(q){q.refs=[...(q.refs||[]).filter(r=>!cur.page||r.page!==cur.page),{title:cur.title,page:cur.page,lic:cur.lic,kind:cur.kind,colors:cur.colors?cur.colors.map(c=>c.hex):null}].slice(-3);
     LSs(KEEP,K);if(DB)DB.doc('reqs/'+q.id).set(q).catch(()=>{});showReq();say('ai','이 참고 자료를 개선 요청 “'+q.text.slice(0,30)+'”에 붙였어요','0 토큰')}}
-  if(cur.err)say('ai','이 그림은 사이트가 막아 색을 읽지 못했어요. 그림을 저장한 뒤 “그림 올리기”로 올리면 돼요.','0 토큰')}
+  if(cur.err)say('ai','이 그림은 사이트가 막아 색을 읽지 못했어요. 그림을 저장한 뒤 “그림 올리기”로 올리면 돼요.','0 토큰');else if(cur.colors&&x.auto!==false)await refApply()}
 function refCur(){const el=$('#rcur'),r=REF.cur;el.replaceChildren();el.hidden=!r;if(!r)return;
   if(r.kind==='img'&&(r.thumb||r.blob)){const im=new Image();im.alt='';im.src=r.blob?(r.url||(r.url=URL.createObjectURL(r.blob))):r.thumb;el.append(im)}
   const t=document.createElement('span');t.className='rct';t.textContent='참고 중: '+r.title+(r.lic?' · '+r.lic:'');el.append(t);
   if(r.colors){const sw=document.createElement('span');sw.className='rsw';for(const c of r.colors){const i=document.createElement('i');i.style.background=c.hex;i.title=c.hex;sw.append(i)}el.append(sw)}
   const bt=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=txt;b.addEventListener('click',fn);el.append(b)};
-  if(r.colors)bt('이 색으로 스타일',()=>say('ai',refStyle(),'0 토큰'));
+  if(r.colors){bt('지금 탭에 입히기',()=>refApply());bt('이 색으로 스타일',()=>say('ai',refStyle(),'0 토큰'))}
   if(SMP&&IMG&&r.blob)bt('Claude에게 보여 주기',()=>{const v=$('#cin').value.trim();$('#cin').value='';const msg=v||'이 그림을 참고해서 지금 탭에 어울리게 만들어줘';say('me',msg+' (그림 첨부)');ask(msg,null,r.blob)});
   bt('빼기',()=>{REF.cur=null;refCur()})}
 // 뽑은 색 → 스타일: 가장 많은 색 = 바탕, 가장 선명한 다른 색 = 강조, 밝기 대비로 테두리
-function refStyle(){const r=REF.cur;if(!r||!r.colors||!r.colors.length)return '먼저 그림을 고르거나 올려 주세요';
-  const cs=r.colors.map(c=>c.hex),L=h=>{const[a,b,c]=hex(h);return(.299*a+.587*b+.114*c)/255},Sa=h=>hsl(h)[1],dist=(a,b)=>{const x=hex(a),y=hex(b);return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])};
+function refRoles(colors){const cs=colors.map(c=>c.hex),L=h=>{const[a,b,c]=hex(h);return(.299*a+.587*b+.114*c)/255},Sa=h=>hsl(h)[1],dist=(a,b)=>{const x=hex(a),y=hex(b);return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])};
   const dom=cs[0],viv=[...cs].sort((a,b)=>Sa(b)*(.4+L(b))-Sa(a)*(.4+L(a))),acc=viv.find(c=>dist(c,dom)>70)||viv[0],byL=[...cs].sort((a,b)=>L(a)-L(b)),dk=byL[0],lt=byL[byL.length-1],oth=byL.filter(c=>c!==acc&&c!==dom);
   const edge=L(dom)>.55?(oth.length&&L(oth[0])<.35?oth[0]:shadeHex(dom,-.55)):(oth.length&&L(oth.at(-1))>.6?oth.at(-1):shadeHex(dom,.6)),cloak=L(dom)>.7?shadeHex(dom,-.4):dom,b2=viv.find(c=>c!==acc)||acc;
-  const pal=[...new Set(viv.map(c=>L(c)<.3?shadeHex(c,.45):c))].slice(0,6);while(pal.length<3)pal.push(shadeHex(acc,pal.length*.22));
+  const glow=L(viv[0])<.35?shadeHex(viv[0],.45):viv[0],pal=[...new Set(viv.map(c=>L(c)<.3?shadeHex(c,.45):c))].slice(0,6);while(pal.length<3)pal.push(shadeHex(acc,pal.length*.22));
+  return{dom,acc,edge,cloak,b2,dk,lt,glow,pal,L}}
+function refStyle(){const r=REF.cur;if(!r||!r.colors||!r.colors.length)return '먼저 그림을 고르거나 올려 주세요';
+  const{dom,acc,edge,cloak,b2,dk,lt,pal,L}=refRoles(r.colors);
   const name=('참고 '+r.title).slice(0,20),u={base:dom,edge,accent:acc,button:{base:acc,edge:shadeHex(acc,-.45),accent:L(acc)>.6?dk:lt},banner:{base:b2}};if(ST.ui&&ST.ui.material)u.material=ST.ui.material;
   return CT.style({name,prefix:'ref'+((hash(name)>>>0)%1296).toString(36),note:('참고 그림 색: '+r.title).slice(0,60),ui:u,pal,hero:{cloak,capelet:shadeHex(cloak,.18),trim:acc,scarf:b2},px:ST.px||0,sfx:ST.sfx||{}})}
+// 고른 그림의 색을 지금 탭에 바로: UI → 고른 UI 바탕·테두리·포인트, 이펙트 → 고른 이펙트 색, 캐릭터 → 망토·어깨·장식·목도리. 되돌리기 버튼을 같이 준다
+async function refApply(){const r=REF.cur;if(!r||!r.colors||!r.colors.length)return;const R=refRoles(r.colors);
+  try{if(tabNow==='ui'){const u=UIR.find(x=>x.id===US.cur);if(!u)return;const prev={...u};const m=CT.ui({id:u.id,base:R.dom,edge:R.edge,accent:R.acc});
+      say('ai',`${m} — 그림 색을 입혔어요`,'0 토큰',null,['되돌리기',()=>{const was=prev.mine;Object.keys(u).forEach(k=>delete u[k]);Object.assign(u,prev);if(was)uiKeep(u);else{u.mine=false;keep('ui',u.id,null)}ugrid();US.cur=u.id;say('ai','UI 색을 되돌렸어요','0 토큰')}])}
+    else if(tabNow==='vfx'){const id=VS.cur,st=VS.cards[id]||{},prev=st.col;CT.vfx({id,color:R.glow});const t=TX.find(x=>x.id===id);
+      say('ai',`이펙트 “${t?t.n:id}” 를 그림 색(${R.glow})으로 바꿨어요`,'0 토큰',null,prev?['되돌리기',()=>{CT.vfx({id,color:prev});say('ai','이펙트 색을 되돌렸어요','0 토큰')}]:null)}
+    else if(tabNow==='c3d'){const H3=window.WORKSHOP.hero;if(!H3||!H3.state)return;const prev={...H3.state().look};await CT.hero({look:{cloak:R.cloak,capelet:shadeHex(R.cloak,.18),trim:R.acc,scarf:R.b2}});
+      say('ai','캐릭터 옷을 그림 색으로 바꿨어요 (망토·어깨·장식·목도리)','0 토큰',null,['되돌리기',async()=>{await CT.hero({look:prev});say('ai','캐릭터 색을 되돌렸어요','0 토큰')}])}
+    else say('ai','효과음 탭에서는 색을 쓸 데가 없어요. “이 색으로 스타일”을 누르면 전체 풍이 이 색으로 바뀌어요','0 토큰')}
+  catch(e){say('ai','색을 입히지 못했어요: '+e.message,'0 토큰')}}
 async function refFile(f){if(!f||!/^image\//.test(f.type||'')){say('ai','그림 파일만 올릴 수 있어요','0 토큰');return}
   try{const im=await loadImg(f),W=im.naturalWidth||im.width,H=im.naturalHeight||im.height,k=Math.min(1,768/Math.max(W,H)),c=canvas(Math.max(1,Math.round(W*k)),Math.max(1,Math.round(H*k)));c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-    const b=await new Promise(z=>c.toBlob(z,'image/jpeg',.85));if(!b)throw new Error('변환 실패');$('#ref').open=true;await refUse({title:String(f.name||'올린 그림').replace(/\.[a-z0-9]+$/i,'').slice(0,40),kind:'img'},b);
-    say('ai','그림을 올렸어요. “이 색으로 스타일”을 누르면 그 색으로 UI·이펙트·캐릭터가 바뀌어요'+(SMP&&IMG?'. “Claude에게 보여 주기”는 모양·분위기까지 보고 맞춰요':''),'0 토큰')}
+    const b=await new Promise(z=>c.toBlob(z,'image/jpeg',.85));if(!b)throw new Error('변환 실패');$('#ref').open=true;await refUse({title:String(f.name||'올린 그림').replace(/\.[a-z0-9]+$/i,'').slice(0,40),kind:'img',auto:false},b);
+    say('ai','그림을 올렸어요. “지금 탭에 입히기”는 지금 고른 것만, “이 색으로 스타일”을 누르면 그 색으로 UI·이펙트·캐릭터가 바뀌어요'+(SMP&&IMG?'. “Claude에게 보여 주기”는 모양·분위기까지 보고 맞춰요':''),'0 토큰')}
   catch(e){say('ai','그림을 읽지 못했어요: '+e.message,'0 토큰')}}
 function reqRef(msg,why){const x=addReq(msg,why);if(NET){REF.last=x.id;const R=refQuery(msg);if(R.q)refSearch(R.q,R.kind)}return x}
-$('#rform').hidden=!NET;$('#rhint').textContent=NET?'위키미디어 공용(열린 라이선스)에서 찾아요. 그림을 고르면 색을 뽑아 스타일로 쓸 수 있어요. 자료는 참고용이에요: 게임에 그대로 넣으려면 출처의 라이선스를 확인하세요.':'claude.ai 안에서는 다른 사이트 접속이 막혀 웹에서 찾지 못해요. 그림을 올리거나 붙여 넣으면 색을 뽑고 Claude에게도 보여 줄 수 있어요. 웹에서 찾기는 웹 판에서 돼요: '+WEB;
+$('#rform').hidden=!NET;$('#rhint').textContent=NET?'위키미디어 공용(열린 라이선스)에서 찾아요. 그림을 누르면 그 색을 지금 탭(UI·이펙트·캐릭터)에 바로 입혀요. 자료는 참고용이에요: 게임에 그대로 넣으려면 출처의 라이선스를 확인하세요.':'claude.ai 안에서는 다른 사이트 접속이 막혀 웹에서 찾지 못해요. 그림을 올리거나 붙여 넣으면 색을 뽑고 Claude에게도 보여 줄 수 있어요. 웹에서 찾기는 웹 판에서 돼요: '+WEB;
 $('#rform').addEventListener('submit',e=>{e.preventDefault();refSearch($('#rq').value.trim().slice(0,80),$('#rk').value)});
+$('#rk').value=REF.mode;$('#rk').addEventListener('change',e=>{if(e.target.value!=='snd'){REF.mode=e.target.value;LSs('lantern_workshop_refmode',REF.mode)}});
 $('#rres').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b&&REF.items[+b.dataset.i])refUse(REF.items[+b.dataset.i])});
 $('#rfile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';refFile(f)});
 $('#cin').addEventListener('paste',e=>{const f=[...((e.clipboardData&&e.clipboardData.files)||[])].find(f=>/^image\//.test(f.type));if(f){e.preventDefault();refFile(f)}});
 $('#chat').addEventListener('dragover',e=>{if([...((e.dataTransfer&&e.dataTransfer.types)||[])].includes('Files'))e.preventDefault()});
 $('#chat').addEventListener('drop',e=>{const f=[...((e.dataTransfer&&e.dataTransfer.files)||[])].find(f=>/^image\//.test(f.type||''));if(f){e.preventDefault();refFile(f)}});
 if(!inA&&location.protocol==='https:'&&!document.querySelector('script[type=importmap]'))$('#dlself').hidden=false;
-window.WORKSHOP.ref={query:refQuery,search:refSearch,use:refUse,style:refStyle,file:refFile,palette,state:()=>({net:NET,img:IMG,cur:REF.cur&&{...REF.cur,blob:!!REF.cur.blob},items:REF.items.length,last:REF.last})};
+window.WORKSHOP.ref={query:refQuery,search:refSearch,use:refUse,style:refStyle,apply:refApply,file:refFile,palette,state:()=>({net:NET,img:IMG,cur:REF.cur&&{...REF.cur,blob:!!REF.cur.blob},items:REF.items.length,last:REF.last})};
 
 }
 </script>
