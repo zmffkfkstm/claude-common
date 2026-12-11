@@ -47,3 +47,4 @@
 - `pitch-check` — 기획이 팔릴 만한지 체크리스트로 점검
 - `session-handoff` — 세션을 끝낼 때 인수인계 문서 갱신
 - `indie-game-ai-compliance` — Forma·OpenGame·pixelcore 설치·사용 시 라이선스·고지문·IP·Steam AI 공개 절차
+- `asset-workshop` — 효과음·이펙트·3D 캐릭터 시트를 코드로 만드는 공방. 사용자가 공방·효과음·이펙트·3D 시트를 말하면 쓴다 (모바일은 아티팩트 링크)
