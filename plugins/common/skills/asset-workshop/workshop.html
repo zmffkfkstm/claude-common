@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>게임 리소스 공방</title>
-<meta name="claude:search" content="게임 효과음, 이펙트 텍스처, UI(창·버튼·게이지·슬롯), 3D 캐릭터 스프라이트를 코드로 만드는 생성기. 스타일(등불상단 고풍, 파스텔, 사이버 네온, 다크 판타지, 픽셀 레트로, 동화 숲, 직접 만든 풍)을 고르면 모든 리소스가 그 풍으로 바뀐다. 위쪽 채팅 칸에 원하는 것을 말로 적으면 바로 만들거나 고친다. 못 만드는 것은 개선 요청으로 쌓인다.">
+<meta name="claude:search" content="게임 효과음, 이펙트 텍스처, UI(창·버튼·게이지·슬롯), 3D 캐릭터 스프라이트를 코드로 만드는 생성기. 스타일(등불상단 고풍, 파스텔, 사이버 네온, 다크 판타지, 픽셀 레트로, 동화 숲, 직접 만든 풍)을 고르면 모든 리소스가 그 풍으로 바뀐다. 위쪽 채팅 칸에 원하는 것을 말로 적으면 바로 만들거나 고친다. 못 만드는 것은 개선 요청으로 쌓인다. 참고 자료 칸에서 웹의 열린 라이선스 그림·소리를 찾거나 그림을 올려 그 색으로 스타일을 만든다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
@@ -107,6 +107,21 @@ input[type=color]{width:100%;height:44px;border:1px solid var(--line);border-rad
 @media(max-width:820px){.h3{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.sl{grid-template-columns:repeat(2,minmax(0,1fr))}.sl .btn{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
+[hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ref{margin-top:8px;font-size:13px;color:var(--mute)}.ref>summary{cursor:pointer;color:var(--teal);min-height:32px;padding-top:6px}
+.rbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.rform{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 320px}
+#rq{flex:1 1 160px;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:#1c1732;color:var(--ink)}
+.rup{display:inline-flex;align-items:center}
+.rres{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 2px}
+.rit{flex:0 0 156px;scroll-snap-align:start;display:grid;gap:4px;align-content:start;background:#1c1732;border:1px solid var(--line);border-radius:12px;padding:6px;font-size:12px}
+.rpick{display:grid;gap:4px;padding:0;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer;border-radius:8px}
+.rit img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:#2c2644}
+.rit b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}.rit small{color:var(--mute);overflow-wrap:anywhere}.rit a{color:var(--teal)}.rit audio{width:100%;height:36px}.rit .mini{margin:0;justify-self:start;min-height:32px}
+.rcur{display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;background:#1c1732;border:1px solid var(--gold);border-radius:12px;padding:8px;margin-top:6px}
+.rcur img{width:64px;height:48px;object-fit:cover;border-radius:6px}.rct{flex:1 1 160px;color:var(--ink);overflow-wrap:anywhere}
+.rsw{display:flex;gap:3px}.rsw i{width:18px;height:18px;border-radius:4px;display:block;border:1px solid #0006}
+#dlself{margin-left:0;text-decoration:none;display:inline-flex;align-items:center;min-height:28px}
 </style>
 </head>
 <body>
@@ -114,7 +129,7 @@ input[type=color]{width:100%;height:44px;border:1px solid var(--line);border-rad
   <div>
     <h1>게임 리소스 공방</h1>
     <p>생성형 AI 모델 없이 코드로 만드는 효과음 · 이펙트 · UI · 3D 캐릭터 생성기</p>
-    <div class="sty"><label for="style">스타일</label><select id="style"></select><span id="stynote"></span></div>
+    <div class="sty"><label for="style">스타일</label><select id="style"></select><span id="stynote"></span><a id="dlself" class="mini" href="./" download="resource-workshop.html" hidden>PC용 파일 받기</a></div>
   </div>
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="sfx" aria-selected="true">효과음</button>
@@ -133,6 +148,15 @@ input[type=color]{width:100%;height:44px;border:1px solid var(--line);border-rad
       <button class="btn pri" id="csend">보내기</button>
     </form>
     <p class="chint" id="chint">쉬운 말은 이 페이지가 바로 처리해요 (토큰 0).</p>
+    <details class="ref" id="ref"><summary>참고 자료 · 웹에서 찾기 · 그림 올리기</summary>
+      <div class="rbar">
+        <form id="rform" class="rform" hidden><input id="rq" autocomplete="off" enterkeyhint="search" placeholder="예: 등불, lantern, 총소리" aria-label="찾을 참고 자료"><select id="rk" aria-label="자료 종류"><option value="img">그림</option><option value="snd">소리</option></select><button class="btn">찾기</button></form>
+        <label class="btn rup" for="rfile">그림 올리기</label><input type="file" id="rfile" accept="image/*" class="vh">
+      </div>
+      <div class="rres" id="rres" hidden></div>
+      <div class="rcur" id="rcur" hidden></div>
+      <p class="chint" id="rhint"></p>
+    </details>
     <details class="creq" id="creq" hidden><summary><span id="creqn">개선 요청</span></summary><ul id="creql"></ul><p class="chint">Claude Code 세션에서 “공방 개선 요청 처리해줘” 라고 하면 도구를 고쳐서 다시 올려요.</p><button type="button" class="btn" id="creqc">모두 복사</button></details>
   </div>
 </section>
@@ -352,6 +376,7 @@ function zip(files){const enc=new TextEncoder(),parts=[],cd=[];let off=0;
   const cs=cd.reduce((s,a)=>s+a.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
   return new Blob([...parts,...cd,new Uint8Array(e.buffer)],{type:'application/zip'})}
 const inA=!!(window.claude&&window.claude.use);let DL=null;
+const NET=!inA&&/^(https?|file):$/.test(location.protocol),WEB='https://zmffkfkstm.github.io/claude-common/'; // NET: 웹에서 참고 자료를 찾을 수 있는 화면(claude.ai 밖)
 if(inA)window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{});
 async function saveFile(name,blob,zipIt){if(typeof ST!=='undefined'&&ST.prefix&&!name.startsWith(ST.prefix+'_'))name=ST.prefix+'_'+name;
   if(inA){if(!DL){toast('이 화면에서는 저장할 수 없어요');return}
@@ -618,10 +643,10 @@ if(inA)window.claude.use('db').then(async d=>{if(!d)return;DB=d;try{
   K.req=[...map.values()].sort((a,b)=>String(a.at).localeCompare(String(b.at)));LSs(KEEP,K);applyKeep();styOpts();showReq()}catch(e){}}).catch(()=>{});
 function addReq(text,why){const x={id:'q'+Date.now().toString(36),text:String(text).slice(0,300),why:String(why||'').slice(0,300),tab:tabNow,status:'new',at:now()};K.req.push(x);LSs(KEEP,K);if(DB)DB.doc('reqs/'+x.id).set(x).catch(()=>{});showReq();return x}
 function showReq(){const open=K.req.filter(x=>x.status!=='done'),el=$('#creq');el.hidden=!K.req.length;$('#creqn').textContent=open.length?`개선 요청 ${open.length}건 대기`:'개선 요청 모두 반영됨';
-  $('#creql').replaceChildren(...K.req.slice(-12).reverse().map(x=>{const li=document.createElement('li');li.textContent=(x.status==='done'?'✓ ':'• ')+x.text+(x.note?' — '+x.note:'');return li}))}
+  $('#creql').replaceChildren(...K.req.slice(-12).reverse().map(x=>{const li=document.createElement('li');li.textContent=(x.status==='done'?'✓ ':'• ')+x.text+(x.refs&&x.refs.length?' [참고 '+x.refs.length+']':'')+(x.note?' — '+x.note:'');return li}))}
 $('#rcopy').addEventListener('click',async()=>{const t=JSON.stringify(cur().recipe);try{await navigator.clipboard.writeText(t);toast('레시피를 복사했어요')}catch(e){say('ai','복사가 막혀서 여기 적어 둘게요:','',t)}});
 $('#rdel').addEventListener('click',()=>{const p=cur();if(!p.mine)return;PRE.splice(PRE.indexOf(p),1);keep('sfx',p.id,null);S.id='swing';S.seed=1;plist();rerender();toast('지웠어요: '+p.n)});
-$('#creqc').addEventListener('click',async()=>{const t=K.req.filter(x=>x.status!=='done').map(x=>'- '+x.text+(x.why?' ('+x.why+')':'')).join('\n')||'대기 중인 요청 없음';try{await navigator.clipboard.writeText('공방 개선 요청 처리해줘\n'+t);toast('복사했어요. Claude Code 세션에 붙여 넣으세요')}catch(e){say('ai','여기 적어 둘게요:','',t)}});
+$('#creqc').addEventListener('click',async()=>{const t=K.req.filter(x=>x.status!=='done').map(x=>'- '+x.text+(x.why?' ('+x.why+')':'')+(x.refs&&x.refs.length?' 참고: '+x.refs.map(r=>r.page||r.title).join(', '):'')).join('\n')||'대기 중인 요청 없음';try{await navigator.clipboard.writeText('공방 개선 요청 처리해줘\n'+t);toast('복사했어요. Claude Code 세션에 붙여 넣으세요')}catch(e){say('ai','여기 적어 둘게요:','',t)}});
 
 /* ── 페이지 조작 (로컬 해석기와 Claude 가 같이 쓴다) */
 const HEX=/^#[0-9a-f]{6}$/i;
@@ -747,10 +772,10 @@ function say(who,text,tag,pre,btn){const d=document.createElement('div');d.class
 
 /* ── Claude: 한 번 묻고 JSON 하나로 받는다 (도구 왕복 없음 → 토큰 최소) */
 let SMP=null,CTL=null;const HIST=[];
-if(inA)window.claude.use('sample').then(f=>{SMP=f;hint()}).catch(()=>{});
-function hint(){$('#chint').textContent=SMP?'먼저 이 페이지가 직접 만들어요 (토큰 0). 못 만들면 Claude가 레시피를 짜고, 도구를 고쳐야 하면 개선 요청으로 남겨요. 앞에 ?를 붙이면 바로 Claude에게 물어요.':'먼저 이 페이지가 직접 만들어요 (토큰 0). 못 만든 말은 개선 요청으로 남겨요. claude.ai 에서 열면 Claude가 레시피도 짜 줘요.'}
+if(inA)window.claude.use('sample').then(async f=>{SMP=f;hint();try{IMG=!!(f&&f.limits&&(await f.limits()).images)}catch(e){}if(REF.cur)refCur()}).catch(()=>{});
+function hint(){$('#chint').textContent=SMP?'먼저 이 페이지가 직접 만들어요 (토큰 0). 못 만들면 Claude가 레시피를 짜고, 도구를 고쳐야 하면 개선 요청으로 남겨요. 앞에 ?를 붙이면 바로 Claude에게 물어요.':'먼저 이 페이지가 직접 만들어요 (토큰 0). 못 만든 말은 개선 요청으로 남기고 '+(NET?'웹에서 참고 자료도 찾아요. “등불 레퍼런스”처럼 직접 찾을 수도 있어요.':'claude.ai 에서 열면 Claude가 레시피도 짜 줘요.')}
 hint();
-function brief(){return `너는 게임 에셋 생성 페이지 "등불상단 공방"의 조수다. 사용자의 한국어 요청을 페이지 동작으로 바꾼다.
+function brief(){return `너는 게임 에셋 생성 페이지 "게임 리소스 공방"의 조수다. 사용자의 한국어 요청을 페이지 동작으로 바꾼다.
 JSON 하나만 답한다: {"say":"한국어 한두 문장","actions":[...]}
 동작:
 {"do":"sfx","id":"효과음id","seed":1,"p":반음 -12~12,"t":길이% 50~200,"b":밝기 -1~1,"r":울림% 0~100,"c":8비트% 0~100} 바꿀 값만, 절대값
@@ -775,10 +800,10 @@ UI: ${UIR.map(r=>r.id+':'+r.name+'('+r.kind+')').join(', ')}
 스타일: ${[...Object.entries(STYLES),...Object.entries(K.style)].map(([k,d])=>k+':'+d.name).join(', ')}`}
 function state(){const h=window.WORKSHOP.hero&&window.WORKSHOP.hero.state?window.WORKSHOP.hero.state():{};const st=VS.cards[VS.cur]||{},u=UIR.find(x=>x.id===US.cur)||{};
   return `[지금] 스타일=${STid}; 탭=${tabNow}; 효과음 id=${S.id} seed=${S.seed} p=${S.m.p} t=${S.m.t} b=${S.m.b} r=${S.m.r} c=${S.m.c||0}; 이펙트 id=${VS.cur} color=${st.col||'기본'} size=${VS.size}; UI ${JSON.stringify(u)}; 3D ${JSON.stringify(h)}`}
-async function ask(msg,pre){if(!SMP){const x=addReq(msg,'페이지가 못 알아들은 말');say('ai','이 페이지가 아직 못 만드는 말이라 개선 요청으로 남겼어요: “'+x.text+'”','0 토큰');return}
+async function ask(msg,pre,img){if(!SMP){const x=reqRef(msg,'페이지가 못 알아들은 말');say('ai','이 페이지가 아직 못 만드는 말이라 개선 요청으로 남겼어요: “'+x.text+'”'+(NET?' — 참고 자료도 찾아볼게요':''),'0 토큰');return}
   CTL=new AbortController();const btn=$('#csend');btn.textContent='멈춤';const sp=say('ai','생각 중…','Claude');
-  const turns=[{role:'user',content:brief()},...HIST.slice(-6),{role:'user',content:state()+(pre?'\n[페이지가 이미 한 것] '+pre:'')+'\n[요청] '+msg}];
-  try{const r=await SMP.json(turns,{modelTier:$('#ctier').value,cache:false,signal:CTL.signal});
+  const turns=[{role:'user',content:brief()},...HIST.slice(-6),{role:'user',content:state()+(pre?'\n[페이지가 이미 한 것] '+pre:'')+(img?'\n[참고 그림 첨부] 그림의 색·재질·모양·분위기를 동작 값(스타일·UI·이펙트 색·외형)으로 옮긴다. 그림 속 글자·로고·특정 캐릭터는 베끼지 않는다.':'')+'\n[요청] '+msg}];
+  try{const r=await SMP.json(turns,{modelTier:$('#ctier').value,cache:false,signal:CTL.signal,...(img?{images:[img]}:{})});
     const acts=(Array.isArray(r&&r.actions)?r.actions:[]).slice(0,8).filter(a=>a&&typeof a==='object').map(a=>[String(a.do),a]);
     let done=[];try{done=await run(acts)}catch(e){done.push('일부 동작 실패: '+e.message)}
     const text=String((r&&r.say)||'').slice(0,300)||'처리했어요';sp.textContent=text+(done.length?' — '+done.join(' / '):'');
@@ -787,9 +812,11 @@ async function ask(msg,pre){if(!SMP){const x=addReq(msg,'페이지가 못 알아
   finally{CTL=null;btn.textContent='보내기'}}
 $('#cform').addEventListener('submit',async e=>{e.preventDefault();if(CTL){CTL.abort();return}const inp=$('#cin'),msg=inp.value.trim().slice(0,500);if(!msg)return;inp.value='';say('me',msg);
   if(msg.startsWith('?'))return ask(msg.slice(1).trim());
+  if(REF.cur&&/(참고|이 ?그림|그 ?그림|사진|레퍼런스).{0,12}(색|풍|느낌|스타일|처럼|대로|맞춰|만들)/.test(msg)){if(SMP&&IMG&&REF.cur.blob)return ask(msg,null,REF.cur.blob);if(REF.cur.colors)return say('ai',refStyle()+(SMP?'':' (모양·분위기까지 맞추려면 claude.ai 판에서 그림을 Claude에게 보여 주세요)'),'0 토큰')}
+  if(REFCMD.test(msg)){const R=refQuery(msg);return refSearch(R.q,R.kind)}
   const L=local(msg);if(!L.A.length)return ask(msg);
   let d;try{d=await run(L.A)}catch(er){say('ai','못 했어요: '+er.message,'0 토큰');return}
-  const rest=L.left.join(' ');say('ai',d.join(' / ')+(rest?' (못 알아들은 말: '+rest+')':''),'0 토큰',null,rest?[SMP?'남은 말은 Claude에게':'개선 요청으로 남기기',()=>SMP?ask(msg,d.join(' / ')):(addReq(msg,'못 알아들은 말: '+rest),say('ai','개선 요청으로 남겼어요','0 토큰'))]:null)});
+  const rest=L.left.join(' ');say('ai',d.join(' / ')+(rest?' (못 알아들은 말: '+rest+')':''),'0 토큰',null,rest?[SMP?'남은 말은 Claude에게':'개선 요청으로 남기기',()=>SMP?ask(msg,d.join(' / ')):(reqRef(msg,'못 알아들은 말: '+rest),say('ai','개선 요청으로 남겼어요'+(NET?' — 참고 자료도 찾아볼게요':''),'0 토큰'))]:null)});
 /* ── 스타일 적용 */
 function styAll(){return{...STYLES,...K.style}}
 function styOpts(){const sel=$('#style'),all=styAll();sel.innerHTML=Object.entries(all).map(([k,d])=>`<option value="${esc(k)}">${esc(d.name)}${d.mine?' ✦':''}</option>`).join('');sel.value=STid}
@@ -806,6 +833,82 @@ window.WORKSHOP.ui={list:()=>UIR.map(r=>({id:r.id,name:r.name,kind:r.kind,w:r.w,
 window.WORKSHOP.style={list:()=>Object.entries(styAll()).map(([id,d])=>({id,name:d.name,prefix:d.prefix,px:d.px})),set:id=>{if(!styAll()[id])throw new Error('없는 스타일: '+id);setStyle(id);return ST},get:()=>({id:STid,...ST}),pix,vblk,col:styCol};
 showReq();
 window.WORKSHOP.chat={local:m=>local(m),run,addRecipe,brief,state,keep:()=>K};
+
+/* ── 참고 자료: 웹에서 찾기(위키미디어 공용 — 열린 라이선스 그림·소리) · 그림 올리기 → 색 뽑아 스타일 · Claude에게 보여 주기
+   claude.ai 안에서는 다른 사이트 접속이 막혀 있어 웹 찾기는 숨기고, 올린 그림만 쓴다. 자료는 참고용이고 파일로 내보내지 않는다 */
+const REF={cur:null,last:null,ctl:null,items:[]};let IMG=false;
+const KO_EN=[[/등불|등롱|초롱|랜턴/,'lantern'],[/등잔|촛불|양초/,'candle'],[/총|사격|화승총|권총/,'gunshot'],[/대포/,'cannon'],[/폭발|터지/,'explosion'],[/발소리|발걸음/,'footsteps'],[/(^|\s)문(?!양)/,'door'],[/칼|검(?!사|은|정)/,'sword'],[/마법|주문/,'magic'],[/불꽃|모닥불|(^|\s)불(?!러|어)/,'fire'],[/파도|바다|강물|(^|\s)물(?!건)/,'water'],[/얼음|겨울|눈꽃/,'ice'],[/번개|전기/,'lightning'],[/바람/,'wind'],[/비(?=\s|$|가|소리)|빗소리/,'rain'],[/숲|나무(?!결)/,'forest'],[/성벽|성채|궁궐|궁전|(^|\s)성(?=\s|$|을|이|의)/,'castle'],[/(^|\s)용(?!사)/,'dragon'],[/마차|수레/,'carriage'],[/상단|상인|시장|장터/,'market'],[/밤하늘|(^|\s)밤|(^|\s)달(?=\s|$|빛)/,'night sky'],[/사막|모래/,'desert'],[/동굴/,'cave'],[/유령|귀신|혼불/,'ghost'],[/해골|뼈/,'skeleton'],[/늑대/,'wolf'],[/고양이/,'cat'],[/까마귀|(^|\s)새(?!로|벽|롭)/,'bird'],[/종소리|방울|(^|\s)종(?=\s|$|을|이)/,'bell'],[/(^|\s)북(?=\s|$|을|소리)|타악/,'drum'],[/동전|금화|(^|\s)돈/,'coins'],[/보석|수정/,'gem'],[/갑옷|투구/,'armor'],[/방패/,'shield'],[/(^|\s)활(?=\s|$|을)|화살/,'bow arrow'],[/지팡이/,'staff'],[/두루마리|종이/,'paper scroll'],[/한지/,'hanji paper'],[/옻칠/,'lacquerware'],[/단청/,'dancheong'],[/한옥|기와/,'hanok'],[/연기/,'smoke'],[/꽃잎|벚꽃|(^|\s)꽃/,'flower'],[/버튼/,'game button'],[/아이콘/,'icon'],[/무늬|문양|패턴/,'pattern'],[/금속|쇠|철판/,'metal texture'],[/나무결|목재/,'wood texture'],[/(^|\s)돌(?!려|아)|바위/,'stone texture'],[/파스텔/,'pastel'],[/네온/,'neon'],[/픽셀|도트/,'pixel art'],[/수채/,'watercolor'],[/스팀펑크/,'steampunk'],[/사이버/,'cyberpunk'],[/중세/,'medieval'],[/조선/,'joseon'],[/몬스터|괴물/,'monster'],[/슬라임/,'slime'],[/기사|전사/,'knight'],[/마법사|도사/,'wizard'],[/승려|스님/,'monk'],[/노을/,'sunset']];
+const SNDEN=new Set(['gunshot','cannon','explosion','footsteps','door','sword','magic','fire','water','lightning','wind','rain','bell','drum','coins','bird','wolf','cat']);
+const SNDW=/소리|효과음|음향|사운드|울음|목소리/,REFCMD=/레퍼런스|참고\s?자료|자료\s?(좀\s?)?(찾|검색)|(그림|사진|이미지|소리)\s?(좀\s?)?(찾|검색)|검색해|찾아\s?봐/;
+function refQuery(msg){const m=msg.toLowerCase(),en=[];for(const[re,w]of KO_EN)if(re.test(m)&&!en.includes(w))en.push(w);
+  const ko=m.replace(/[?!.,"'“”‘’]/g,' ').split(/\s+/).map(strip).filter(w=>w&&!FILL.has(w)&&!/레퍼런스|참고|자료|찾|검색|그림|사진|이미지|소리|효과음/.test(w));
+  return{q:(en.length?en.slice(0,3).join(' '):ko.slice(0,3).join(' ')).trim().slice(0,80),kind:!/그림|사진|이미지|색|모양|무늬/.test(m)&&(SNDW.test(m)||(tabNow==='sfx'&&en.some(w=>SNDEN.has(w))))?'snd':'img'}}
+async function refSearch(q,kind){$('#ref').open=true;$('#rq').value=q;$('#rk').value=kind;
+  if(!NET){say('ai','이 화면(claude.ai)에서는 다른 사이트 접속이 막혀 있어 웹에서 찾지 못해요. 그림을 올리면 색을 뽑아 쓸 수 있고, 웹 판에서는 바로 찾아 줘요: '+WEB,'0 토큰');return}
+  if(!q){say('ai','무엇을 찾을지 적어 주세요 (예: 등불 레퍼런스, 총소리 레퍼런스)','0 토큰');return}
+  if(REF.ctl)REF.ctl.abort();const ctl=REF.ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),12000),rr=$('#rres');rr.hidden=false;rr.textContent='찾는 중…';
+  const snd=kind==='snd',v=snd?'vi':'ii',p=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',generator:'search',gsrnamespace:'6',gsrlimit:'12',gsrsearch:q+(snd?' filetype:audio':' filetype:bitmap'),prop:snd?'videoinfo':'imageinfo'});
+  p.set(v+'prop','url|mime|extmetadata'+(snd?'|derivatives':''));p.set(v+'extmetadatafilter','LicenseShortName|Artist');if(!snd)p.set('iiurlwidth','320');
+  try{const r=await fetch('https://commons.wikimedia.org/w/api.php?'+p,{signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json(),pg=(j&&j.query&&j.query.pages)||[];
+    const u=x=>/^https:\/\//.test(String(x||''))?String(x):'';
+    REF.items=(Array.isArray(pg)?pg:Object.values(pg)).sort((a,b)=>(a.index||0)-(b.index||0)).map(g=>{const ii=(g.videoinfo||g.imageinfo||[])[0]||{},md=ii.extmetadata||{},tx=k=>String((md[k]&&md[k].value)||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,60);
+      const mp3=(Array.isArray(ii.derivatives)?ii.derivatives:[]).find(d=>/mpeg|mp3/i.test(String(d.type||d.src||'')));
+      return{title:String(g.title||'').replace(/^File:/,'').replace(/\.[a-z0-9]+$/i,'').slice(0,60),page:u(ii.descriptionurl),src:u(mp3&&mp3.src)||u(ii.url),thumb:u(ii.thumburl)||u(ii.url),lic:tx('LicenseShortName'),by:tx('Artist'),kind}}).filter(x=>x.src&&x.page);
+    refList();say('ai',REF.items.length?`참고 자료 ${REF.items.length}개 (위키미디어 공용, “${q}”). ${snd?'들어 보고 “이걸로 참고”를 누르면':'그림을 누르면 그 색을 뽑아'} ${REF.last?'개선 요청에 붙여요':snd?'참고 중으로 둬요':'스타일로 쓸 수 있어요'}.`:`“${q}” 로는 못 찾았어요. 다른 말이나 영어로 찾아 보세요.`,'0 토큰')}
+  catch(e){if(REF.ctl!==ctl)return;rr.textContent='';rr.hidden=true;say('ai',e.name==='AbortError'?'찾기가 너무 오래 걸려서 멈췄어요':'참고 자료를 찾지 못했어요 (인터넷 연결을 확인해 주세요)','0 토큰')}
+  finally{clearTimeout(tm);if(REF.ctl===ctl)REF.ctl=null}}
+function refList(){const rr=$('#rres');rr.replaceChildren();rr.hidden=!REF.items.length;
+  REF.items.forEach((x,i)=>{const it=document.createElement('div');it.className='rit';const b=document.createElement('b');b.textContent=x.title;const sm=document.createElement('small');sm.textContent=[x.lic,x.by].filter(Boolean).join(' · ')||'라이선스는 출처에서';
+    if(x.kind==='img'){const pk=document.createElement('button');pk.type='button';pk.className='rpick';pk.dataset.i=i;pk.setAttribute('aria-label',x.title+' 참고하기');const im=new Image();im.alt='';im.loading='lazy';im.referrerPolicy='no-referrer';im.src=x.thumb;pk.append(im,b);it.append(pk,sm)}
+    else{const au=document.createElement('audio');au.controls=true;au.preload='none';au.src=x.src;const pk=document.createElement('button');pk.type='button';pk.className='mini';pk.dataset.i=i;pk.textContent='이걸로 참고';it.append(b,au,sm,pk)}
+    const a=document.createElement('a');a.href=x.page;a.target='_blank';a.rel='noopener';a.textContent='출처 보기';it.append(a);rr.append(it)})}
+function loadImg(s){return new Promise((ok,no)=>{const im=new Image(),url=typeof s==='string'?s:URL.createObjectURL(s);im.crossOrigin='anonymous';im.referrerPolicy='no-referrer';
+  im.onload=()=>{if(typeof s!=='string')URL.revokeObjectURL(url);ok(im)};im.onerror=()=>no(new Error('그림을 불러오지 못함'));im.src=url})}
+// 색 뽑기: 48x48 로 줄여 6색 k-평균 → 비슷한 색 합치고 많은 순
+async function palette(s){const im=await loadImg(s),c=canvas(48,48),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,48,48);const d=g.getImageData(0,0,48,48).data,px=[];
+  for(let i=0;i<d.length;i+=4)if(d[i+3]>128)px.push([d[i],d[i+1],d[i+2]]);if(px.length<8)throw new Error('빈 그림');
+  const lum=p=>.299*p[0]+.587*p[1]+.114*p[2];px.sort((a,b)=>lum(a)-lum(b));let C=[0,1,2,3,4,5].map(k=>px[Math.floor((k+.5)/6*px.length)].slice());
+  for(let it=0;it<8;it++){const sum=C.map(()=>[0,0,0,0]);for(const p of px){let bi=0,bd=1e9;C.forEach((q,j)=>{const dd=(p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2;if(dd<bd){bd=dd;bi=j}});const t=sum[bi];t[0]+=p[0];t[1]+=p[1];t[2]+=p[2];t[3]++}
+    C=C.map((q,j)=>sum[j][3]?[sum[j][0]/sum[j][3],sum[j][1]/sum[j][3],sum[j][2]/sum[j][3],sum[j][3]]:[q[0],q[1],q[2],0])}
+  const out=[];for(const q of C.filter(q=>q[3]).sort((a,b)=>b[3]-a[3]))if(!out.some(o=>Math.hypot(o[0]-q[0],o[1]-q[1],o[2]-q[2])<28))out.push(q);
+  return out.map(q=>({hex:'#'+q.slice(0,3).map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''),n:+(q[3]/px.length).toFixed(3)}))}
+async function refUse(x,blob){const cur={title:x.title||'참고 자료',page:x.page||'',lic:x.lic||'',by:x.by||'',kind:x.kind||'img',thumb:x.thumb||'',src:x.src||'',colors:null,blob:blob||null};
+  if(cur.kind==='img'){try{cur.colors=await palette(blob||cur.thumb)}catch(e){cur.err=1}}
+  REF.cur=cur;refCur();
+  if(REF.last){const q=K.req.find(r=>r.id===REF.last);if(q){q.refs=[...(q.refs||[]).filter(r=>!cur.page||r.page!==cur.page),{title:cur.title,page:cur.page,lic:cur.lic,kind:cur.kind,colors:cur.colors?cur.colors.map(c=>c.hex):null}].slice(-3);
+    LSs(KEEP,K);if(DB)DB.doc('reqs/'+q.id).set(q).catch(()=>{});showReq();say('ai','이 참고 자료를 개선 요청 “'+q.text.slice(0,30)+'”에 붙였어요','0 토큰')}}
+  if(cur.err)say('ai','이 그림은 사이트가 막아 색을 읽지 못했어요. 그림을 저장한 뒤 “그림 올리기”로 올리면 돼요.','0 토큰')}
+function refCur(){const el=$('#rcur'),r=REF.cur;el.replaceChildren();el.hidden=!r;if(!r)return;
+  if(r.kind==='img'&&(r.thumb||r.blob)){const im=new Image();im.alt='';im.src=r.blob?(r.url||(r.url=URL.createObjectURL(r.blob))):r.thumb;el.append(im)}
+  const t=document.createElement('span');t.className='rct';t.textContent='참고 중: '+r.title+(r.lic?' · '+r.lic:'');el.append(t);
+  if(r.colors){const sw=document.createElement('span');sw.className='rsw';for(const c of r.colors){const i=document.createElement('i');i.style.background=c.hex;i.title=c.hex;sw.append(i)}el.append(sw)}
+  const bt=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=txt;b.addEventListener('click',fn);el.append(b)};
+  if(r.colors)bt('이 색으로 스타일',()=>say('ai',refStyle(),'0 토큰'));
+  if(SMP&&IMG&&r.blob)bt('Claude에게 보여 주기',()=>{const v=$('#cin').value.trim();$('#cin').value='';const msg=v||'이 그림을 참고해서 지금 탭에 어울리게 만들어줘';say('me',msg+' (그림 첨부)');ask(msg,null,r.blob)});
+  bt('빼기',()=>{REF.cur=null;refCur()})}
+// 뽑은 색 → 스타일: 가장 많은 색 = 바탕, 가장 선명한 다른 색 = 강조, 밝기 대비로 테두리
+function refStyle(){const r=REF.cur;if(!r||!r.colors||!r.colors.length)return '먼저 그림을 고르거나 올려 주세요';
+  const cs=r.colors.map(c=>c.hex),L=h=>{const[a,b,c]=hex(h);return(.299*a+.587*b+.114*c)/255},Sa=h=>hsl(h)[1],dist=(a,b)=>{const x=hex(a),y=hex(b);return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])};
+  const dom=cs[0],viv=[...cs].sort((a,b)=>Sa(b)*(.4+L(b))-Sa(a)*(.4+L(a))),acc=viv.find(c=>dist(c,dom)>70)||viv[0],byL=[...cs].sort((a,b)=>L(a)-L(b)),dk=byL[0],lt=byL[byL.length-1],oth=byL.filter(c=>c!==acc&&c!==dom);
+  const edge=L(dom)>.55?(oth.length&&L(oth[0])<.35?oth[0]:shadeHex(dom,-.55)):(oth.length&&L(oth.at(-1))>.6?oth.at(-1):shadeHex(dom,.6)),cloak=L(dom)>.7?shadeHex(dom,-.4):dom,b2=viv.find(c=>c!==acc)||acc;
+  const pal=[...new Set(viv.map(c=>L(c)<.3?shadeHex(c,.45):c))].slice(0,6);while(pal.length<3)pal.push(shadeHex(acc,pal.length*.22));
+  const name=('참고 '+r.title).slice(0,20),u={base:dom,edge,accent:acc,button:{base:acc,edge:shadeHex(acc,-.45),accent:L(acc)>.6?dk:lt},banner:{base:b2}};if(ST.ui&&ST.ui.material)u.material=ST.ui.material;
+  return CT.style({name,prefix:'ref'+((hash(name)>>>0)%1296).toString(36),note:('참고 그림 색: '+r.title).slice(0,60),ui:u,pal,hero:{cloak,capelet:shadeHex(cloak,.18),trim:acc,scarf:b2},px:ST.px||0,sfx:ST.sfx||{}})}
+async function refFile(f){if(!f||!/^image\//.test(f.type||'')){say('ai','그림 파일만 올릴 수 있어요','0 토큰');return}
+  try{const im=await loadImg(f),W=im.naturalWidth||im.width,H=im.naturalHeight||im.height,k=Math.min(1,768/Math.max(W,H)),c=canvas(Math.max(1,Math.round(W*k)),Math.max(1,Math.round(H*k)));c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    const b=await new Promise(z=>c.toBlob(z,'image/jpeg',.85));if(!b)throw new Error('변환 실패');$('#ref').open=true;await refUse({title:String(f.name||'올린 그림').replace(/\.[a-z0-9]+$/i,'').slice(0,40),kind:'img'},b);
+    say('ai','그림을 올렸어요. “이 색으로 스타일”을 누르면 그 색으로 UI·이펙트·캐릭터가 바뀌어요'+(SMP&&IMG?'. “Claude에게 보여 주기”는 모양·분위기까지 보고 맞춰요':''),'0 토큰')}
+  catch(e){say('ai','그림을 읽지 못했어요: '+e.message,'0 토큰')}}
+function reqRef(msg,why){const x=addReq(msg,why);if(NET){REF.last=x.id;const R=refQuery(msg);if(R.q)refSearch(R.q,R.kind)}return x}
+$('#rform').hidden=!NET;$('#rhint').textContent=NET?'위키미디어 공용(열린 라이선스)에서 찾아요. 그림을 고르면 색을 뽑아 스타일로 쓸 수 있어요. 자료는 참고용이에요: 게임에 그대로 넣으려면 출처의 라이선스를 확인하세요.':'claude.ai 안에서는 다른 사이트 접속이 막혀 웹에서 찾지 못해요. 그림을 올리거나 붙여 넣으면 색을 뽑고 Claude에게도 보여 줄 수 있어요. 웹에서 찾기는 웹 판에서 돼요: '+WEB;
+$('#rform').addEventListener('submit',e=>{e.preventDefault();refSearch($('#rq').value.trim().slice(0,80),$('#rk').value)});
+$('#rres').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b&&REF.items[+b.dataset.i])refUse(REF.items[+b.dataset.i])});
+$('#rfile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';refFile(f)});
+$('#cin').addEventListener('paste',e=>{const f=[...((e.clipboardData&&e.clipboardData.files)||[])].find(f=>/^image\//.test(f.type));if(f){e.preventDefault();refFile(f)}});
+$('#chat').addEventListener('dragover',e=>{if([...((e.dataTransfer&&e.dataTransfer.types)||[])].includes('Files'))e.preventDefault()});
+$('#chat').addEventListener('drop',e=>{const f=[...((e.dataTransfer&&e.dataTransfer.files)||[])].find(f=>/^image\//.test(f.type||''));if(f){e.preventDefault();refFile(f)}});
+if(!inA&&location.protocol==='https:'&&document.getElementById('three-src'))$('#dlself').hidden=false;
+window.WORKSHOP.ref={query:refQuery,search:refSearch,use:refUse,style:refStyle,file:refFile,palette,state:()=>({net:NET,img:IMG,cur:REF.cur&&{...REF.cur,blob:!!REF.cur.blob},items:REF.items.length,last:REF.last})};
 
 }
 </script>

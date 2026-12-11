@@ -1,0 +1,25 @@
+{
+ "name": "게임 리소스 공방",
+ "short_name": "리소스 공방",
+ "description": "효과음·이펙트·UI·3D 캐릭터를 코드로 만드는 생성기",
+ "lang": "ko",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#17132a",
+ "theme_color": "#17132a",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

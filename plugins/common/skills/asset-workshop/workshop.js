@@ -28,6 +28,8 @@ const HELP = `게임 리소스 공방 명령줄 도구
       --look '{"hatType":"hood","weapon":"staff","lantern":false,"headScale":1.2,"cloak":"#33264f"}'
   node workshop.js offline [--out 파일.html]    인터넷·Claude 없이 도는 한 파일짜리 페이지 (three.js 내장)
       PC 에서 더블클릭하면 브라우저로 열린다. 채팅은 페이지가 아는 말만(토큰 0), 못 하는 말은 개선 요청으로 쌓임
+  node workshop.js web --out <폴더>             웹 판 폴더 (GitHub Pages 용: index.html·앱 정보·아이콘·오프라인 캐시)
+      휴대폰에서 주소를 열고 "홈 화면에 추가" → 앱처럼 실행. 인터넷이 되면 참고 자료(위키미디어 공용) 찾기도 됨
   node workshop.js hero-sheet [옵션]            3D 시트 (가로로 이어 붙임)
       --kind walk|idle|ready|turn  --frames 8  --size 256 (나머지는 hero 와 같음)
 
@@ -210,7 +212,7 @@ async function hero(o, sheet) {
   }, true);
 }
 
-function offline(o) {
+function single(web) {
   const t = localThree();
   if (!t) throw new Error('three.js 를 받지 못했어요 (registry.npmjs.org 접속 필요)');
   const src = fs.readFileSync(path.join(t, 'build', 'three.module.min.js'), 'utf8'), lic = fs.readFileSync(path.join(t, 'LICENSE'), 'utf8');
@@ -219,11 +221,46 @@ function offline(o) {
   const sw = (a, b) => { if (!s.includes(a)) throw new Error('workshop.html 에서 찾지 못함: ' + a); s = s.replace(a, () => b) }; // 함수로 넘겨야 three.js 안의 $& 같은 글자가 치환 기호로 안 읽힌다
   s = s.replace(/<script type="importmap">[\s\S]*?<\/script>\n?/, '');
   sw("import('three')", 'import(window.__THREE__)');
-  s = s.replace(/<title>([^<]*)<\/title>/, '<title>$1 (오프라인)</title>');
+  if (!web) s = s.replace(/<title>([^<]*)<\/title>/, '<title>$1 (오프라인)</title>');
   sw('<script type="module">', `<!-- three.js ${THREE_VER} 을 이 파일 안에 넣어 인터넷 없이 3D 를 그린다. 아래는 three.js 의 MIT 라이선스 전문.\n${lic.replace(/--/g, '- -')}\n-->\n<script type="text/plain" id="three-src">${src}</script>\n<script>window.__THREE__=URL.createObjectURL(new Blob([document.getElementById('three-src').textContent],{type:'text/javascript'}))</script>\n<script type="module">`);
-  const f = outPath(o, 'resource-workshop-offline.html');
+  if (web) {
+    sw('<link rel="preconnect"', `<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-color" content="#17132a">\n<link rel="icon" href="icon-192.png">\n<link rel="apple-touch-icon" href="icon-180.png">\n<meta name="apple-mobile-web-app-title" content="리소스 공방">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<link rel="preconnect"`);
+    s = s.replace(/<\/body>\s*<\/html>\s*$/, () => `<script>if('serviceWorker' in navigator&&window.isSecureContext&&/^https?:$/.test(location.protocol)&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>\n</body>\n</html>\n`);
+  }
+  return s;
+}
+function offline(o) {
+  const s = single(false), f = outPath(o, 'resource-workshop-offline.html');
   if (!/\.html$/i.test(f)) throw new Error('--out 은 폴더 또는 .html 파일');
   fs.writeFileSync(f, s); return [f];
+}
+// 앱 아이콘: 남보라 바탕의 금빛 등불 (가운데 80% 안에 들어가 둥글게 잘려도 보임)
+const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><radialGradient id="g" cx="50%" cy="52%" r="55%"><stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#ffcf4a"/><stop offset="1" stop-color="#c8742a"/></radialGradient><radialGradient id="h" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffcf4a" stop-opacity=".42"/><stop offset="1" stop-color="#ffcf4a" stop-opacity="0"/></radialGradient></defs><rect width="512" height="512" fill="#17132a"/><circle cx="256" cy="262" r="220" fill="url(#h)"/><path d="M256 72v40" stroke="#ffcf4a" stroke-width="12" stroke-linecap="round"/><rect x="196" y="108" width="120" height="34" rx="10" fill="#8a2f2a"/><rect x="168" y="138" width="176" height="236" rx="80" fill="url(#g)"/><path d="M192 198h128M182 258h148M192 318h128" stroke="#c8742a" stroke-opacity=".55" stroke-width="6"/><rect x="196" y="370" width="120" height="34" rx="10" fill="#8a2f2a"/><path d="M238 404v34M256 404v46M274 404v34" stroke="#d94a3a" stroke-width="8" stroke-linecap="round"/></svg>`;
+async function web(o) {
+  const dir = path.resolve(o.out && o.out !== true ? o.out : 'workshop_web');
+  if (/\.html$/i.test(dir)) throw new Error('--out 은 폴더');
+  fs.mkdirSync(dir, { recursive: true });
+  const s = single(true), ver = require('crypto').createHash('sha1').update(s).digest('hex').slice(0, 10);
+  const w = (n, d) => { const f = path.join(dir, n); fs.writeFileSync(f, d); return f };
+  const files = [w('index.html', s), w('.nojekyll', ''),
+    w('manifest.webmanifest', JSON.stringify({ name: '게임 리소스 공방', short_name: '리소스 공방', description: '효과음·이펙트·UI·3D 캐릭터를 코드로 만드는 생성기', lang: 'ko', start_url: './', scope: './', display: 'standalone', background_color: '#17132a', theme_color: '#17132a',
+      icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] }, null, 1)),
+    w('sw.js', `/* 게임 리소스 공방 웹 판: 인터넷이 되면 늘 새 판을 받고(네트워크 먼저), 끊기면 마지막으로 받은 판을 연다. 다른 사이트(글꼴·참고 자료) 요청은 건드리지 않는다 */
+const C='workshop-${ver}';
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','manifest.webmanifest','icon-192.png'])).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url);if(q.method!=='GET'||u.origin!==location.origin)return;
+  e.respondWith(fetch(q).then(r=>{if(r.ok){const c=r.clone();caches.open(C).then(x=>x.put(q,c))}return r}).catch(()=>caches.match(q,{ignoreSearch:true}).then(r=>r||(q.mode==='navigate'?caches.match('./'):Response.error()))))});
+`)];
+  const pw = loadPlaywright(), b = await pw.chromium.launch();
+  try {
+    for (const n of [512, 192, 180]) {
+      const p = await b.newPage({ viewport: { width: n, height: n } });
+      await p.setContent(`<html><body style="margin:0">${ICON.replace('<svg ', `<svg width="${n}" height="${n}" `)}</body></html>`);
+      files.push(w(`icon-${n}.png`, await p.screenshot({ type: 'png' }))); await p.close();
+    }
+  } finally { await b.close() }
+  return files;
 }
 
 async function list() {
@@ -248,6 +285,7 @@ async function list() {
     else if (c === 'vfx') files = await vfx(o);
     else if (c === 'ui') files = await ui(o);
     else if (c === 'offline') files = offline(o);
+    else if (c === 'web') files = await web(o);
     else if (c === 'hero') files = await hero(o, false);
     else if (c === 'hero-sheet') files = await hero(o, true);
     else return console.log(HELP);
