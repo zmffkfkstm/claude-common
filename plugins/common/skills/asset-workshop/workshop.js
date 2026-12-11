@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-/* 등불상단 공방 — 명령줄 도구
-   같은 폴더의 workshop.html 을 그대로 써서 효과음·이펙트·3D 캐릭터 파일을 뽑는다.
+/* 게임 리소스 공방 — 명령줄 도구
+   같은 폴더의 workshop.html 을 그대로 써서 효과음·이펙트·UI·3D 캐릭터 파일을 뽑는다.
    - 효과음: Node 만으로 합성 (브라우저 필요 없음)
    - 이펙트·3D: Playwright(크로미움)로 페이지를 열어 렌더
    사용법은 `node workshop.js help` */
@@ -10,26 +10,33 @@ const HTML = path.join(__dirname, 'workshop.html');
 const THREE_VER = '0.170.0';
 const CACHE = path.join(os.homedir(), '.cache', 'asset-workshop');
 
-const HELP = `등불상단 공방 명령줄 도구
+const HELP = `게임 리소스 공방 명령줄 도구
 
-  node workshop.js list                         만들 수 있는 것 목록
+  node workshop.js list                         만들 수 있는 것·스타일 목록
   node workshop.js sfx <id> [옵션]              효과음 WAV
-      --seed N  --n 개수  --pitch 반음  --tempo %  --bass 옥타브  --reverb %
+      --seed N  --n 개수  --pitch 반음  --tempo %  --bass 옥타브  --reverb %  --crush 8비트%
   node workshop.js sfx --recipe <파일.json 또는 JSON>   채팅으로 만든 레시피를 WAV 로
   node workshop.js vfx <id> [옵션]              이펙트 PNG (애니메이션은 가로 시트)
       --size 128|256|512  --color #rrggbb  --seed N  --n 개수
-  node workshop.js hero [옵션]                  3D 검사 한 장
+  node workshop.js ui <id> [옵션]               UI PNG (버튼은 4상태, 탭 2상태를 가로로)
+      --seed N
+  node workshop.js ui --recipe <파일.json 또는 JSON>   {"kind":"button","material":"wood","base":"#hex","text":"시작",...}
+  node workshop.js hero [옵션]                  3D 캐릭터 한 장 (기본: 검사 E)
       --mode idle|walk|ready  --view front|q34|side|back|<라디안>
       --elev 0.12  --dist 5.4  --t 0~1  --bg none|field|dark  --size 512
-      --skin base|crimson|teal|night (기본|심홍|청록|밤하늘)  --cloak #hex --capelet #hex --scarf #hex --eye #hex
+      --skin base|crimson|teal|night|mage|monk (기본|심홍|청록|밤하늘|도사|승려)  --cloak #hex --capelet #hex --scarf #hex --eye #hex
+      --look '{"hatType":"hood","weapon":"staff","lantern":false,"headScale":1.2,"cloak":"#33264f"}'
   node workshop.js hero-sheet [옵션]            3D 시트 (가로로 이어 붙임)
       --kind walk|idle|ready|turn  --frames 8  --size 256 (나머지는 hero 와 같음)
 
   공통: --out <폴더 또는 파일>  (기본: ./workshop_out)
+        --style lantern|pastel|neon|dark|pixel|forest   다른 게임 풍으로 (색·재질·소리·도트, 파일 이름 앞말)
   예)  node workshop.js sfx coin --n 3
        node workshop.js vfx flame --size 256 --color #ffb347
        node workshop.js hero --view side --mode ready --bg dark
-       node workshop.js hero-sheet --kind turn --size 512`;
+       node workshop.js hero-sheet --kind turn --size 512
+       node workshop.js ui btn_gold --style pastel
+       node workshop.js vfx boom --style pixel`;
 
 function args(a) {
   const o = { _: [] };
@@ -51,8 +58,20 @@ function multi(file, i, n) { return n > 1 ? file.replace(/(\.\w+)$/, `_v${i + 1}
 function engine() {
   const s = fs.readFileSync(HTML, 'utf8'), a = s.indexOf('/*ENGINE*/'), b = s.indexOf('/*END*/');
   if (a < 0 || b < 0) throw new Error('workshop.html 에서 효과음 엔진을 찾지 못했어요');
-  return new Function(s.slice(a, b) + '\nreturn {SR,PRE,render,fromRecipe};')();
+  return new Function(s.slice(a, b) + '\nreturn {SR,PRE,render,fromRecipe,DICT};')();
 }
+function styles() {
+  const s = fs.readFileSync(HTML, 'utf8'), a = s.indexOf('const STYLES='), b = s.indexOf('\nlet ST=', a);
+  if (a < 0 || b < 0) return { lantern: { name: '기본', prefix: '', sfx: {} } };
+  return new Function(s.slice(a, b) + '\nreturn STYLES;')();
+}
+function style(o) {
+  if (o.style === undefined) return { id: 'lantern', prefix: '', sfx: {} };
+  const S = styles(), d = S[o.style];
+  if (!d) throw new Error(`없는 스타일: ${o.style}\n  목록: ${Object.keys(S).join(', ')}`);
+  return { id: o.style, ...d };
+}
+const pre = st => st.prefix ? st.prefix + '_' : '';
 function wav(f, SR) {
   const n = f.length, b = Buffer.alloc(44 + n * 2);
   b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVE', 8); b.write('fmt ', 12);
@@ -68,11 +87,13 @@ function sfx(o) {
     const t = fs.existsSync(o.recipe) ? fs.readFileSync(o.recipe, 'utf8') : o.recipe;
     p = E.fromRecipe(JSON.parse(t)); id = p.id;
   } else p = E.PRE.find(x => x.id === id);
-  if (!p) throw new Error(`없는 효과음: ${id}\n  목록: ${E.PRE.map(x => x.id).join(', ')}`);
-  const m = { p: num(o.pitch, 0), t: num(o.tempo, 100), b: num(o.bass, 0), r: num(o.reverb, 0) };
+  if (!p) { const d = E.DICT.find(x => x[0] === id); if (d) p = E.fromRecipe({ ...d[3](), id: 'd_' + d[0], name: d[1] }) }
+  if (!p) throw new Error(`없는 효과음: ${id}\n  목록: ${E.PRE.map(x => x.id).join(', ')}\n  소리 사전: ${E.DICT.map(x => x[0]).join(', ')}`);
+  const st = style(o), d = st.sfx || {};
+  const m = { p: num(o.pitch, 0), t: num(o.tempo, 100), b: num(o.bass, d.b || 0), r: num(o.reverb, d.r || 0), c: num(o.crush, d.c || 0) };
   const n = num(o.n, 1), seed = num(o.seed, 1), files = [];
   for (let i = 0; i < n; i++) {
-    const f = multi(outPath(o, `sfx_${id}.wav`), i, n);
+    const f = multi(outPath(o, `${pre(st)}sfx_${id}.wav`), i, n);
     fs.writeFileSync(f, wav(E.render(p, seed + i, m), E.SR)); files.push(f);
   }
   return files;
@@ -111,11 +132,12 @@ async function withPage(fn, needThree) {
       const u = new URL(r.request().url()); r.fulfill({ path: path.join(t, u.pathname.replace(`/npm/three@${THREE_VER}/`, '')), contentType: 'text/javascript' });
     });
     await page.goto(`http://127.0.0.1:${srv.address().port}/`);
-    await page.waitForFunction(() => window.WORKSHOP && window.WORKSHOP.vfx, null, { timeout: 15000 });
+    await page.waitForFunction(() => window.WORKSHOP && window.WORKSHOP.vfx && window.WORKSHOP.style, null, { timeout: 15000 });
     if (needThree) {
       const ok = await page.evaluate(() => new Promise(res => { const w = () => window.WORKSHOP.hero ? window.WORKSHOP.hero.ready.then(res) : setTimeout(w, 50); w() }));
       if (!ok) throw new Error('three.js 를 불러오지 못했어요 (npm 또는 jsdelivr 에 접속이 안 돼요)');
     }
+    if (withPage.style && withPage.style !== 'lantern') await page.evaluate(id => WORKSHOP.style.set(id), withPage.style);
     const out = await fn(page);
     if (errs.length) console.error('페이지 오류:', errs.join(' / '));
     return out;
@@ -124,13 +146,13 @@ async function withPage(fn, needThree) {
 const png = (f, d) => fs.writeFileSync(f, Buffer.from(d.split(',')[1], 'base64'));
 
 async function vfx(o) {
-  const id = o._[1], n = num(o.n, 1), size = num(o.size, 256), seed = num(o.seed, 1);
+  const id = o._[1], n = num(o.n, 1), size = num(o.size, 256), seed = num(o.seed, 1), st = style(o); withPage.style = st.id;
   return withPage(async page => {
     const list = await page.evaluate(() => WORKSHOP.vfx.list());
     if (!list.find(x => x.id === id)) throw new Error(`없는 이펙트: ${id}\n  목록: ${list.map(x => x.id).join(', ')}`);
     const files = [];
     for (let i = 0; i < n; i++) {
-      const f = multi(outPath(o, `vfx_${id}_${size}.png`), i, n);
+      const f = multi(outPath(o, `${pre(st)}vfx_${id}_${size}.png`), i, n);
       png(f, await page.evaluate(a => WORKSHOP.vfx.png(a.id, a), { id, size, seed: seed + i, color: o.color === true ? undefined : o.color }));
       files.push(f);
     }
@@ -138,32 +160,50 @@ async function vfx(o) {
   });
 }
 
+async function ui(o) {
+  const st = style(o); withPage.style = st.id;
+  let x = o._[1];
+  if (typeof o.recipe === 'string') x = JSON.parse(fs.existsSync(o.recipe) ? fs.readFileSync(o.recipe, 'utf8') : o.recipe);
+  if (!x) throw new Error('UI id 또는 --recipe 를 주세요 (목록: node workshop.js list)');
+  return withPage(async page => {
+    if (typeof x === 'string') { const l = await page.evaluate(() => WORKSHOP.ui.list()); if (!l.find(u => u.id === x)) throw new Error(`없는 UI: ${x}\n  목록: ${l.map(u => u.id).join(', ')}`) }
+    const n = num(o.n, 1), seed = num(o.seed, 1), files = [];
+    for (let i = 0; i < n; i++) {
+      const r = await page.evaluate(a => WORKSHOP.ui.png(a.x, { seed: a.seed }), { x, seed: seed + i });
+      const f = multi(outPath(o, `${pre(st)}ui_${r.id}_${r.w}x${r.h}${r.cells > 1 ? '_x' + r.cells : ''}${r.nine ? '_9s' + r.nine : ''}.png`), i, n);
+      png(f, r.data); files.push(f);
+    }
+    return files;
+  });
+}
+
 const VIEW = { front: 0, q34: .6, side: Math.PI / 2, back: Math.PI };
-const SKIN_EN = { base: '기본', crimson: '심홍', teal: '청록', night: '밤하늘' };
+const SKIN_EN = { base: '기본', crimson: '심홍', teal: '청록', night: '밤하늘', mage: '도사', monk: '승려' };
 const SKIN_KO = Object.fromEntries(Object.entries(SKIN_EN).map(([a, b]) => [b, a]));
 async function heroOpts(o) {
   const look = {};
   for (const k of ['cloak', 'capelet', 'scarf', 'eye', 'trim', 'hat']) if (typeof o[k] === 'string') look[k] = o[k];
+  if (typeof o.look === 'string') { try { Object.assign(look, JSON.parse(fs.existsSync(o.look) ? fs.readFileSync(o.look, 'utf8') : o.look)) } catch (e) { throw new Error('--look 은 JSON 이어야 해요: ' + e.message) } }
   const yaw = o.view === undefined ? .6 : (VIEW[o.view] ?? Number(o.view));
   if (Number.isNaN(yaw)) throw new Error('--view 는 front|q34|side|back 또는 라디안 숫자');
   const skin = typeof o.skin === 'string' ? (SKIN_EN[o.skin] || o.skin) : undefined;
   return { mode: o.mode || 'idle', yaw, elev: num(o.elev, Math.abs(yaw - Math.PI / 2) < .01 ? .07 : .12), t: num(o.t, 0), bg: o.bg || 'none', skin, look, ...(o.dist ? { dist: num(o.dist) } : {}) };
 }
 async function hero(o, sheet) {
-  const h = await heroOpts(o);
+  const h = await heroOpts(o), st = style(o); withPage.style = st.id;
   return withPage(async page => {
     const skins = await page.evaluate(() => WORKSHOP.hero.SKINS);
     const tag = (h.skin && h.skin !== '기본' ? '_' + (SKIN_KO[h.skin] || 'skin') : '') + (Object.keys(h.look).length ? '_custom' : '');
-    if (h.skin) { if (!skins[h.skin]) throw new Error(`없는 외형: ${h.skin}  (기본|심홍|청록|밤하늘 또는 base|crimson|teal|night)`); h.look = { ...skins[h.skin], ...h.look } }
+    if (h.skin) { if (!skins[h.skin]) throw new Error(`없는 외형: ${h.skin}  (${Object.keys(SKIN_EN).join('|')} 또는 ${Object.values(SKIN_EN).join('|')})`); h.look = { ...skins[h.skin], ...h.look } }
     delete h.skin;
     if (!sheet) {
-      const f = outPath(o, `hero_${h.mode}_${o.view || 'q34'}${tag}.png`);
+      const f = outPath(o, `${pre(st)}hero_${h.mode}_${o.view || 'q34'}${tag}.png`);
       png(f, await page.evaluate(a => WORKSHOP.hero.render(a), { ...h, size: num(o.size, 512) })); return [f];
     }
     const kind = o.kind || 'walk', size = num(o.size, kind === 'turn' ? 512 : 256);
     const a = { ...h, size, frames: num(o.frames, 8) };
     if (kind === 'turn') a.views = [0, .6, Math.PI / 2, Math.PI]; else a.mode = kind;
-    const f = outPath(o, `hero_sheet_${kind}${tag}.png`);
+    const f = outPath(o, `${pre(st)}hero_sheet_${kind}${tag}.png`);
     png(f, await page.evaluate(x => WORKSHOP.hero.sheet(x), a)); return [f];
   }, true);
 }
@@ -171,11 +211,14 @@ async function hero(o, sheet) {
 async function list() {
   const E = engine();
   console.log('효과음 (sfx):'); for (const p of E.PRE) console.log(`  ${p.id.padEnd(9)} ${p.n}  [${p.cat}${p.loop ? ', 반복' : ''}]`);
+  console.log('소리 사전 (sfx, 채팅에서 말로 부르는 것과 같음):'); console.log('  ' + E.DICT.map(d => `${d[0]}(${d[1]})`).join(' '));
   try {
-    const v = await withPage(p => p.evaluate(() => WORKSHOP.vfx.list()));
-    console.log('이펙트 (vfx):'); for (const t of v) console.log(`  ${t.id.padEnd(9)} ${t.name}${t.frames > 1 ? `  [${t.frames}프레임]` : ''}`);
-  } catch (e) { console.log('이펙트 (vfx): 목록을 보려면 Playwright 가 필요해요') }
-  console.log('3D (hero): 검사 E — 자세 idle|walk|ready, 외형 기본|심홍|청록|밤하늘');
+    const v = await withPage(p => p.evaluate(() => ({ v: WORKSHOP.vfx.list(), u: WORKSHOP.ui.list() })));
+    console.log('이펙트 (vfx):'); for (const t of v.v) console.log(`  ${t.id.padEnd(9)} ${t.name}${t.frames > 1 ? `  [${t.frames}프레임]` : ''}`);
+    console.log('UI (ui):'); for (const u of v.u) console.log(`  ${u.id.padEnd(13)} ${u.name}  [${u.kind}, ${u.w}x${u.h}]`);
+  } catch (e) { console.log('이펙트·UI: 목록을 보려면 Playwright 가 필요해요') }
+  console.log('3D (hero): 2~3등신 사람형 (기본: 검사 E) — 자세 idle|walk|ready, 외형 ' + Object.keys(SKIN_EN).join('|') + ', 부품은 --look');
+  console.log('스타일 (--style):'); for (const [k, d] of Object.entries(styles())) console.log(`  ${k.padEnd(9)} ${d.name}${d.note ? '  — ' + d.note : ''}`);
 }
 
 (async () => {
@@ -185,6 +228,7 @@ async function list() {
     if (c === 'list') return await list();
     else if (c === 'sfx') files = sfx(o);
     else if (c === 'vfx') files = await vfx(o);
+    else if (c === 'ui') files = await ui(o);
     else if (c === 'hero') files = await hero(o, false);
     else if (c === 'hero-sheet') files = await hero(o, true);
     else return console.log(HELP);
