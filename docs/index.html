@@ -855,13 +855,13 @@ async function refSearch(q,kind){$('#ref').open=true;$('#rq').value=q;$('#rk').v
   if(REF.ctl)REF.ctl.abort();const ctl=REF.ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),12000),rr=$('#rres');rr.hidden=false;rr.textContent='찾는 중…';
   const snd=kind==='snd',v=snd?'vi':'ii',p=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',generator:'search',gsrnamespace:'6',gsrlimit:'12',gsrsearch:q+(snd?' filetype:audio':' filetype:bitmap'),prop:snd?'videoinfo':'imageinfo'});
   p.set(v+'prop','url|mime|extmetadata'+(snd?'|derivatives':''));p.set(v+'extmetadatafilter','LicenseShortName|Artist');if(!snd)p.set('iiurlwidth','320');
-  try{const r=await fetch('https://commons.wikimedia.org/w/api.php?'+p,{signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json(),pg=(j&&j.query&&j.query.pages)||[];
+  try{const r=await fetch('https://commons.wikimedia.org/w/api.php?'+p,{signal:ctl.signal});if(!r.ok){const e=new Error('HTTP '+r.status);e.code=r.status;throw e}const j=await r.json(),pg=(j&&j.query&&j.query.pages)||[];
     const u=x=>/^https:\/\//.test(String(x||''))?String(x):'';
     REF.items=(Array.isArray(pg)?pg:Object.values(pg)).sort((a,b)=>(a.index||0)-(b.index||0)).map(g=>{const ii=(g.videoinfo||g.imageinfo||[])[0]||{},md=ii.extmetadata||{},tx=k=>String((md[k]&&md[k].value)||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,60);
       const mp3=(Array.isArray(ii.derivatives)?ii.derivatives:[]).find(d=>/mpeg|mp3/i.test(String(d.type||d.src||'')));
       return{title:String(g.title||'').replace(/^File:/,'').replace(/\.[a-z0-9]+$/i,'').slice(0,60),page:u(ii.descriptionurl),src:u(mp3&&mp3.src)||u(ii.url),thumb:u(ii.thumburl)||u(ii.url),lic:tx('LicenseShortName'),by:tx('Artist'),kind}}).filter(x=>x.src&&x.page);
     refList();say('ai',REF.items.length?`참고 자료 ${REF.items.length}개 (위키미디어 공용, “${q}”). ${snd?'들어 보고 “이걸로 참고”를 누르면':'그림을 누르면 그 색을 뽑아'} ${REF.last?'개선 요청에 붙여요':snd?'참고 중으로 둬요':'스타일로 쓸 수 있어요'}.`:`“${q}” 로는 못 찾았어요. 다른 말이나 영어로 찾아 보세요.`,'0 토큰')}
-  catch(e){if(REF.ctl!==ctl)return;rr.textContent='';rr.hidden=true;say('ai',e.name==='AbortError'?'찾기가 너무 오래 걸려서 멈췄어요':'참고 자료를 찾지 못했어요 (인터넷 연결을 확인해 주세요)','0 토큰')}
+  catch(e){if(REF.ctl!==ctl)return;rr.textContent='';rr.hidden=true;say('ai',e.name==='AbortError'?'찾기가 너무 오래 걸려서 멈췄어요':navigator.onLine===false?'인터넷이 끊겨 있어 참고 자료를 찾지 못했어요':e.code===429||navigator.onLine?'위키미디어에 연결하지 못했어요. 요청이 몰려 잠시 막혔을 수 있어요 — 1~2분 뒤 다시 찾아 주세요':'참고 자료를 찾지 못했어요 (인터넷 연결을 확인해 주세요)','0 토큰')}
   finally{clearTimeout(tm);if(REF.ctl===ctl)REF.ctl=null}}
 function refList(){const rr=$('#rres');rr.replaceChildren();rr.hidden=!REF.items.length;
   REF.items.forEach((x,i)=>{const it=document.createElement('div');it.className='rit';const b=document.createElement('b');b.textContent=x.title;const sm=document.createElement('small');sm.textContent=[x.lic,x.by].filter(Boolean).join(' · ')||'라이선스는 출처에서';
@@ -913,7 +913,7 @@ $('#rfile').addEventListener('change',e=>{const f=e.target.files&&e.target.files
 $('#cin').addEventListener('paste',e=>{const f=[...((e.clipboardData&&e.clipboardData.files)||[])].find(f=>/^image\//.test(f.type));if(f){e.preventDefault();refFile(f)}});
 $('#chat').addEventListener('dragover',e=>{if([...((e.dataTransfer&&e.dataTransfer.types)||[])].includes('Files'))e.preventDefault()});
 $('#chat').addEventListener('drop',e=>{const f=[...((e.dataTransfer&&e.dataTransfer.files)||[])].find(f=>/^image\//.test(f.type||''));if(f){e.preventDefault();refFile(f)}});
-if(!inA&&location.protocol==='https:'&&document.getElementById('three-src'))$('#dlself').hidden=false;
+if(!inA&&location.protocol==='https:'&&!document.querySelector('script[type=importmap]'))$('#dlself').hidden=false;
 window.WORKSHOP.ref={query:refQuery,search:refSearch,use:refUse,style:refStyle,file:refFile,palette,state:()=>({net:NET,img:IMG,cur:REF.cur&&{...REF.cur,blob:!!REF.cur.blob},items:REF.items.length,last:REF.last})};
 
 }
