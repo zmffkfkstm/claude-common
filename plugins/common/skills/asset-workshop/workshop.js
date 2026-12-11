@@ -15,6 +15,7 @@ const HELP = `등불상단 공방 명령줄 도구
   node workshop.js list                         만들 수 있는 것 목록
   node workshop.js sfx <id> [옵션]              효과음 WAV
       --seed N  --n 개수  --pitch 반음  --tempo %  --bass 옥타브  --reverb %
+  node workshop.js sfx --recipe <파일.json 또는 JSON>   채팅으로 만든 레시피를 WAV 로
   node workshop.js vfx <id> [옵션]              이펙트 PNG (애니메이션은 가로 시트)
       --size 128|256|512  --color #rrggbb  --seed N  --n 개수
   node workshop.js hero [옵션]                  3D 검사 한 장
@@ -50,7 +51,7 @@ function multi(file, i, n) { return n > 1 ? file.replace(/(\.\w+)$/, `_v${i + 1}
 function engine() {
   const s = fs.readFileSync(HTML, 'utf8'), a = s.indexOf('/*ENGINE*/'), b = s.indexOf('/*END*/');
   if (a < 0 || b < 0) throw new Error('workshop.html 에서 효과음 엔진을 찾지 못했어요');
-  return new Function(s.slice(a, b) + '\nreturn {SR,PRE,render};')();
+  return new Function(s.slice(a, b) + '\nreturn {SR,PRE,render,fromRecipe};')();
 }
 function wav(f, SR) {
   const n = f.length, b = Buffer.alloc(44 + n * 2);
@@ -61,7 +62,12 @@ function wav(f, SR) {
   return b;
 }
 function sfx(o) {
-  const E = engine(), id = o._[1], p = E.PRE.find(x => x.id === id);
+  const E = engine();
+  let p, id = o._[1];
+  if (typeof o.recipe === 'string') { // 채팅에서 '레시피 복사' 한 JSON (파일 경로 또는 JSON 글자 그대로)
+    const t = fs.existsSync(o.recipe) ? fs.readFileSync(o.recipe, 'utf8') : o.recipe;
+    p = E.fromRecipe(JSON.parse(t)); id = p.id;
+  } else p = E.PRE.find(x => x.id === id);
   if (!p) throw new Error(`없는 효과음: ${id}\n  목록: ${E.PRE.map(x => x.id).join(', ')}`);
   const m = { p: num(o.pitch, 0), t: num(o.tempo, 100), b: num(o.bass, 0), r: num(o.reverb, 0) };
   const n = num(o.n, 1), seed = num(o.seed, 1), files = [];

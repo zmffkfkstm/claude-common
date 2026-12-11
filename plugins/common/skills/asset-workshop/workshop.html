@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>등불상단 공방</title>
-<meta name="claude:search" content="게임 효과음, 이펙트 텍스처, 3D 캐릭터 스프라이트를 코드로 만드는 생성기. 프리셋을 눌러 효과음을 듣고 음높이·길이·밝기·울림을 조절해 변형을 뽑아 WAV로 저장하고, 빛 번짐·검기·번개·폭발 플립북 같은 이펙트 텍스처를 색을 바꿔 PNG로 저장한다. 어두운 남보라 밤 바탕에 금빛 파형과 빛나는 견본 타일. 도형으로 짠 3D 캐릭터를 돌려 보고 걷기 시트를 뽑는다. sfxr 같은 절차적 사운드 생성기, 파티클 텍스처 생성기.">
+<meta name="claude:search" content="게임 효과음, 이펙트 텍스처, 3D 캐릭터 스프라이트를 코드로 만드는 생성기. 위쪽 채팅 칸에 원하는 것을 말로 적으면 바로 고치거나 새 소리 레시피를 만든다. 프리셋을 눌러 효과음을 듣고 음높이·길이·밝기·울림을 조절해 변형을 뽑아 WAV로 저장하고, 빛 번짐·검기·번개·폭발 플립북 같은 이펙트 텍스처를 색을 바꿔 PNG로 저장한다. 어두운 남보라 밤 바탕에 금빛 파형과 빛나는 견본 타일. 도형으로 짠 3D 캐릭터를 돌려 보고 걷기 시트를 뽑는다. sfxr 같은 절차적 사운드 생성기, 파티클 텍스처 생성기.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
@@ -83,6 +83,22 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:
 .cols label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
 input[type=color]{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--pan);padding:3px}
 .h3side .acts{margin-top:18px}.h3side .note{margin-top:10px}
+.chat{padding-top:16px;padding-bottom:0}
+.cbox{background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:12px}
+.clog{max-height:168px;overflow-y:auto;display:grid;gap:6px;font-size:14px;padding:0 2px 10px}
+.clog:empty{display:none}
+.msg{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.msg>b{flex:none;font-size:13px;color:var(--mute)}
+.msg>span{flex:1 1 200px;overflow-wrap:anywhere}
+.msg.ai>span{color:#f3ecff}
+.tag{flex:none;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--teal);white-space:nowrap}
+.tag.c{color:var(--gold)}
+.msg pre{flex-basis:100%;margin:2px 0 0;font-size:12px;white-space:pre-wrap;color:var(--mute);background:#1c1732;border-radius:8px;padding:6px 8px;max-height:90px;overflow:auto}
+#cform{display:flex;gap:8px;flex-wrap:wrap}
+#cin{flex:1 1 260px;font:inherit;font-size:16px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#1c1732;color:var(--ink)}
+#cin:focus-visible,#cform button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.chint{font-size:13px;color:var(--mute);margin:8px 2px 0}
+.card.hl{outline:2px solid var(--gold);outline-offset:3px}
 @media(max-width:820px){.h3{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.sl{grid-template-columns:repeat(2,minmax(0,1fr))}.sl .btn{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
@@ -101,6 +117,17 @@ input[type=color]{width:100%;height:44px;border:1px solid var(--line);border-rad
   </nav>
 </header>
 <main>
+<section id="chat" class="band chat" aria-label="말로 주문하기">
+  <div class="cbox">
+    <div class="clog" id="clog" aria-live="polite"></div>
+    <form id="cform">
+      <input id="cin" autocomplete="off" enterkeyhint="send" placeholder="예: 금화 소리 더 높고 짧게 · 폭발 이펙트 파랗게 · 검사 옆모습 칼 겨눔 · 총 쏘는 소리 만들어줘" aria-label="만들고 싶은 것을 말로 적기">
+      <select id="ctier" aria-label="Claude 모델"><option value="quick">빠름</option><option value="default">꼼꼼</option></select>
+      <button class="btn pri" id="csend">보내기</button>
+    </form>
+    <p class="chint" id="chint">쉬운 말은 이 페이지가 바로 처리해요 (토큰 0).</p>
+  </div>
+</section>
 <section id="sfx" class="band">
   <div class="stage">
     <div class="now">
@@ -109,6 +136,8 @@ input[type=color]{width:100%;height:44px;border:1px solid var(--line);border-rad
         <button class="btn pri" id="play">▶ 재생</button>
         <button class="btn" id="vary">변형 뽑기</button>
         <button class="btn" id="save1">WAV 저장</button>
+        <button class="btn" id="rcopy" hidden>레시피 복사</button>
+        <button class="btn" id="rdel" hidden>지우기</button>
       </div>
     </div>
     <div class="fig"><canvas id="wv" aria-label="파형"></canvas></div>
@@ -231,9 +260,25 @@ const PRE=[
 {id:'wheel',n:'나무 바퀴',cat:'환경 루프',loop:1,dur:4,rev:.08,lvl:.6,how:'바닥 울림 + 돌길에 덜컹·나무 두드림',mk(L,j,r){L.noise({c0:220,q:1.2,a:.01,h:99,g:.5});let t=0;while(t<4.6){L.tone({t0:t,f0:j(85),f1:55,dur:.06,a:.002,d:.09,g:.5});L.noise({t0:t,c0:900,a:.001,d:.04,g:.25});if(r()<.35)L.bell({t0:t+.03,f:j(300,.2),rs:[1,2.3,3.9],ds:[1,.4,.2],d:.06,g:.2});t+=j(.42,.25)}}},
 {id:'fanfare',n:'승리 (뜯는 현, 5음계)',cat:'음악 맛보기',dur:3.2,rev:.3,how:'현 합성으로 짧은 선율 + 화음 (작곡도 코드)',mk(L){L.pluck({f:98,d:1.4,br:.3,g:.4});[[0,G4],[.18,A4],[.36,C5],[.54,D5],[.72,E5],[1,D5],[1.18,E5]].forEach(([t,f])=>L.pluck({t0:t,f,d:1.2,br:.55,g:.45}));[C5,E5,G5,C6].forEach((f,i)=>L.pluck({t0:1.4+i*.02,f,d:1.8,br:.55,g:.35}));L.pluck({t0:1.4,f:130.8,d:2,br:.3,g:.45})}}
 ];
+/* 레시피: 코드 없이 JSON 으로 새 효과음을 만든다 (채팅·사람 공용). RECIPES 에 넣으면 고정 프리셋이 된다 */
+const RECIPES=[
+{id:'bow',name:'활 시위 · 화살 발사',how:'현 뜯기(시위) + 낮게 튕기는 음 + 날아가는 쉭 소리',dur:.6,rev:.08,layers:[{k:'pluck',f:110,d:.35,g:.5,br:.6},{k:'tone',f0:220,f1:90,a:.002,d:.12,g:.25,type:'tri'},{k:'noise',t0:.03,mode:'bp',c0:3500,c1:1200,q:1.4,a:.02,d:.25,sw:.3,g:.6}]}
+];
+const LK={tone:1,noise:1,bell:1,pluck:1,crackle:1};
+function fromRecipe(r){const num=(v,a,b,d)=>{v=Number(v);return Number.isFinite(v)?clamp(v,a,b):d};
+  const ly=(Array.isArray(r.layers)?r.layers:[]).filter(l=>l&&LK[l.k]).slice(0,12).map(l=>{const o={k:l.k};
+    for(const[k,v]of Object.entries(l)){if(typeof v==='number'&&Number.isFinite(v))o[k]=v;else if(k==='mode'&&/^(lp|bp|hp)$/.test(v))o.mode=v;else if(k==='type'&&/^(sine|tri|saw|sq)$/.test(v))o.type=v;else if(Array.isArray(v)&&v.length<=8&&v.every(x=>typeof x==='number'&&Number.isFinite(x)))o[k]=v}
+    if(o.g!=null)o.g=clamp(o.g,0,1.5);for(const k of['f','f0','f1','c0','c1'])if(o[k]!=null)o[k]=clamp(o[k],20,20000);for(const k of['t0','a','h','d','dur','sw'])if(o[k]!=null)o[k]=clamp(o[k],0,99);return o});
+  if(!ly.length)throw new Error('레시피에 레이어가 없어요');
+  const id=String(r.id||'r_'+(hash(JSON.stringify(ly))>>>0).toString(36)).replace(/[^\w-]/g,'').slice(0,24);
+  const p={id,n:String(r.name||'새 소리').slice(0,30),cat:'레시피',loop:r.loop?1:0,dur:num(r.dur,.05,8,1),rev:num(r.rev,0,.6,0),lvl:num(r.lvl,.2,1,.9),drive:num(r.drive,0,3,0),
+    how:String(r.how||'레시피(JSON)로 만든 소리 · 레이어 '+ly.length+'개').slice(0,80),
+    mk(L,j){for(const l of ly){const o={...l};for(const k of['f0','f1','c0','c1','f'])if(typeof o[k]==='number')o[k]=j(o[k],.06);L[o.k](o)}}};
+  p.recipe={id,name:p.n,how:p.how,dur:p.dur,rev:p.rev,...(p.loop?{loop:true}:{}),...(p.drive?{drive:p.drive}:{}),layers:ly};return p}
+PRE.push(...RECIPES.map(fromRecipe));
 /*END*/
 const $=s=>document.querySelector(s);
-const CATS=['전투','획득·성장','UI','환경 루프','음악 맛보기'];
+const CATS=['전투','획득·성장','UI','환경 루프','음악 맛보기','레시피'];
 const M0={p:0,t:100,b:0,r:0};
 const S={id:'swing',seed:1,m:{...M0},buf:null};
 const cur=()=>PRE.find(p=>p.id===S.id);
@@ -261,7 +306,9 @@ async function saveFile(name,blob,zipIt){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('저장했어요: '+name)}
 
 /* 효과음 화면 */
-$('#plist').innerHTML=CATS.map(c=>`<div class="grp"><h3>${c}</h3><div class="chips">${PRE.filter(p=>p.cat===c).map(p=>`<button class="chip" data-id="${p.id}" aria-pressed="${p.id===S.id}">${p.n}</button>`).join('')}</div></div>`).join('');
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function plist(){$('#plist').innerHTML=CATS.map(c=>`<div class="grp"><h3>${c==='레시피'?'레시피 · 채팅으로 만든 소리':c}</h3><div class="chips">${PRE.filter(p=>p.cat===c).map(p=>`<button class="chip" data-id="${esc(p.id)}" aria-pressed="${p.id===S.id}">${esc(p.n)}${p.mine?' ✦':''}</button>`).join('')}</div></div>`).join('')}
+plist();
 const wv=$('#wv');
 function draw(pos){const r=wv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,W=Math.max(1,r.width*dpr|0),H=Math.max(1,r.height*dpr|0);if(wv.width!==W||wv.height!==H){wv.width=W;wv.height=H}
   const g=wv.getContext('2d');g.clearRect(0,0,W,H);g.fillStyle='rgba(239,231,218,.12)';g.fillRect(0,H/2|0,W,1);
@@ -269,7 +316,7 @@ function draw(pos){const r=wv.getBoundingClientRect(),dpr=window.devicePixelRati
   for(let x=0;x<W;x++){let mn=1,mx=-1;const s=Math.floor(x*step),e=Math.min(b.length,Math.floor((x+1)*step)+1);for(let i=s;i<e;i++){const v=b[i];if(v<mn)mn=v;if(v>mx)mx=v}g.fillRect(x,H/2-mx*H*.46,1,Math.max(1,(mx-mn)*H*.46))}
   if(pos>=0){g.fillStyle='#7fe3d8';g.fillRect(pos*W|0,0,Math.ceil(2*dpr),H)}}
 const wro=new ResizeObserver(()=>draw(-1));wro.observe(wv);
-function rerender(){const p=cur();S.buf=render(p,S.seed,S.m);$('#ncat').textContent=p.cat+(p.loop?' · 루프':'');$('#nname').textContent=p.n;$('#nhow').textContent=p.how;$('#ninfo').textContent=(S.buf.length/SR).toFixed(2)+'초 · 변형 #'+S.seed;draw(-1)}
+function rerender(){const p=cur();S.buf=render(p,S.seed,S.m);$('#ncat').textContent=p.cat+(p.loop?' · 루프':'');$('#nname').textContent=p.n;$('#nhow').textContent=p.how;$('#ninfo').textContent=(S.buf.length/SR).toFixed(2)+'초 · 변형 #'+S.seed;$('#rcopy').hidden=!p.recipe;$('#rdel').hidden=!p.mine;draw(-1)}
 let AC=null,src=null,t0=0;
 function btn(){$('#play').textContent=src?'■ 정지':'▶ 재생'}
 function stop(){if(src){src.onended=null;try{src.stop()}catch(e){}src=null}btn();draw(-1)}
@@ -365,6 +412,127 @@ const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.ap
 window.WORKSHOP={version:'1.0',saveFile,
   sfx:{list:()=>PRE.map(p=>({id:p.id,name:p.n,cat:p.cat,loop:!!p.loop})),wav:(id,seed=1,m={})=>{const p=PRE.find(x=>x.id===id);if(!p)throw new Error('없는 효과음: '+id);return b64(wav(render(p,seed,{...M0,...m})))}},
   vfx:{list:()=>TX.map(t=>({id:t.id,name:t.n,frames:t.flip||1,color:t.col})),png:(id,o={})=>{const t=TX.find(x=>x.id===id);if(!t)throw new Error('없는 이펙트: '+id);return t.f(o.size||256,hex(o.color||t.col),o.seed||1).toDataURL('image/png')}}};
+/* ── 말로 주문하기: 쉬운 말은 페이지가 바로 처리(토큰 0), 못 알아들은 말만 Claude 에게 JSON 으로 묻는다 */
+const RK='lantern_workshop_recipes';
+function saveMine(){try{localStorage.setItem(RK,JSON.stringify(PRE.filter(p=>p.mine).map(p=>p.recipe)))}catch(e){}}
+function addRecipe(r,mine){const p=fromRecipe(r);p.mine=!!mine;const i=PRE.findIndex(x=>x.id===p.id);if(i>=0)PRE[i]=p;else PRE.push(p);if(mine)saveMine();plist();return p}
+try{for(const r of JSON.parse(localStorage.getItem(RK)||'[]'))try{addRecipe(r,true)}catch(e){}}catch(e){}
+$('#rcopy').addEventListener('click',async()=>{const t=JSON.stringify(cur().recipe);try{await navigator.clipboard.writeText(t);toast('레시피를 복사했어요. Claude Code 세션에 붙여 넣으면 고정 프리셋으로 넣어 줘요')}catch(e){say('ai','복사가 막혀서 여기 적어 둘게요:','',t)}});
+$('#rdel').addEventListener('click',()=>{const p=cur();if(!p.mine)return;PRE.splice(PRE.indexOf(p),1);saveMine();S.id='swing';S.seed=1;plist();rerender();toast('지웠어요: '+p.n)});
+
+const HEX=/^#[0-9a-f]{6}$/i;
+const ok=(o,k,a,b)=>o[k]!=null&&o[k]!==''&&Number.isFinite(+o[k])?clamp(+o[k],a,b):null;
+function pressChip(){document.querySelectorAll('#plist .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.id===S.id))}
+VS.cur='boom';
+const CT={
+  sfx(o){if(o.id&&!PRE.find(x=>x.id===o.id))throw new Error('없는 효과음 '+o.id);if(o.id&&o.id!==S.id){S.id=o.id;S.seed=1}
+    const sd=ok(o,'seed',1,999);if(sd!=null)S.seed=Math.round(sd);
+    for(const[k,a,b]of[['p',-12,12],['t',50,200],['b',-1,1],['r',0,100]]){const v=ok(o,k,a,b);if(v!=null)S.m[k]=v}
+    if(tabNow!=='sfx')tab('sfx');for(const[i,,k]of SL)$('#'+i).value=S.m[k];labels();pressChip();rerender();play()},
+  vfx(o){const id=o.id||VS.cur,t=TX.find(x=>x.id===id);if(!t)throw new Error('없는 이펙트 '+id);if(tabNow!=='vfx')tab('vfx');VS.cur=id;
+    const st=VS.cards[id]||(VS.cards[id]={col:t.col,seed:1});if(HEX.test(o.color||''))st.col=o.color.toLowerCase();const sd=ok(o,'seed',1,999);if(sd!=null)st.seed=Math.round(sd);
+    const sz=[128,256,512].includes(+o.size)?+o.size:VS.size;if(sz!==VS.size){VS.size=sz;$('#vsz').value=sz;renderAll()}else vcard(t);
+    const card=document.querySelector(`[data-v="${id}"]`);document.querySelectorAll('.card.hl').forEach(c=>c.classList.remove('hl'));card.classList.add('hl');card.scrollIntoView({block:'nearest',behavior:rm.matches?'auto':'smooth'})},
+  async hero(o){if(tabNow!=='c3d')tab('c3d');if(!window.WORKSHOP.hero||!window.WORKSHOP.hero.apply)throw new Error('3D 가 아직 준비 중이에요');await window.WORKSHOP.hero.apply(o)},
+  save(){if(tabNow==='sfx')$('#save1').click();else if(tabNow==='vfx')document.querySelector(`[data-v="${VS.cur}"] [data-a=png]`)?.click();else $('#hpng').click()},
+  sheet(){if(tabNow!=='c3d')tab('c3d');$('#hsheet').click()},turn(){if(tabNow!=='c3d')tab('c3d');$('#hturn').click()},
+  play(){if(tabNow==='sfx')play()}
+};
+let tabNow='sfx';document.addEventListener('tab',e=>{tabNow=e.detail});
+$('#vgrid').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)VS.cur=c.dataset.v});
+
+/* 로컬 해석기 */
+const COL=[[/다홍|진홍/,'#c8405a'],[/빨강|빨갛|빨간|붉|레드/,'#ff5a4a'],[/주황|오렌지/,'#ffa040'],[/노랑|노랗|노란|금색|금빛|황금/,'#ffcf4a'],[/연두|라임/,'#d8ff8a'],[/청록|민트|혼불/,'#7fe3d8'],[/초록|녹색/,'#6fd37a'],[/하늘색|하늘빛|얼음색/,'#9fe3ff'],[/남색|쪽빛/,'#3b4bb5'],[/파랑|파랗|파란|푸른|블루/,'#5a9bff'],[/보라|자주|퍼플/,'#b98cff'],[/분홍|핑크/,'#ff9ccf'],[/하얀|흰|화이트/,'#f4f0ff'],[/검정|까만|검은색|블랙/,'#1a1424'],[/갈색|밤색/,'#8a5a3a']];
+const AS={swing:'검 휘두|휘두르|칼질|베는|스윙',hit:'피격|맞는|타격',crit:'치명|크리',ember:'불씨탄|폭발|펑',bolt:'번개|전기|찌릿',ice:'얼음|냉기',shield:'보호막|방패|실드',shade:'그림자|흩어|사망|죽는',coin:'금화|동전|코인|돈',orb:'경험치|구슬',levelup:'레벨업|레벨 업',gacha:'뽑기|소환|가챠|전설',refuel:'기름 보충|보충|주유',lowoil:'기름 부족|경고',click:'클릭|버튼',paper:'창 열|한지|종이',rain:'빗소리|비 소리|비오는|비 오는|빗',wind:'바람',fire:'모닥불|장작|타닥',wheel:'바퀴|덜컹',fanfare:'승리|팡파르|팡파레',bow:'화살|활 |활시위|시위'};
+const AV={glow:'빛 번짐|광원|글로우|빛무리',slashA:'휘두름|베기 애니',slash:'검기|궤적',bolt:'번개|전기',spark:'불티|스파크|반짝',ring:'고리|보호막|링',smoke:'연기',boom:'폭발',flame:'불꽃|촛불|횃불|등불 불',firefly:'반딧불',snow:'눈송이|눈꽃',petal:'꽃잎|벚꽃',rain:'빗방울|빗줄기',meteor:'유성|별똥'};
+const FILL=new Set('좀 조금 조금만 약간 더 많이 살짝 훨씬 아주 너무 좀더 확 그리고 그거 이거 저거 지금 것 거 걸 소리 효과음 사운드 이펙트 텍스처 그림 캐릭터 검사 3d 버전 하나 한번 한 개 만들어 만들어줘 바꿔 바꿔줘 해줘 주세요 해주세요 해봐 해 줘 줄래 보여줘 보여 그냥 모습 배경 색 색깔 빛 으로 로 게 랑 하고 이랑 다시 쫌 요 좋아 좋겠어 싶어 원해 넣어 넣고 해서 하게 처럼 같이 같은 느낌'.split(' '));
+const strip=w=>{let p;do{p=w;w=w.replace(/(을|를|이|가|은|는|도|만|으로|로|에서|에|하고|랑|이랑|요|좀|게|해줘|줘|해|주세요|해주세요|해봐)$/,'')}while(w&&w!==p);return w};
+function local(msg){
+  const m=msg.toLowerCase(),hits=[],A=[],note=[];const hit=(re,str)=>{const t=str??m,r=t.match(re);if(r)for(const x of t.matchAll(new RegExp(re.source,'g')))hits.push(...x[0].split(/\s+/));return r};
+  const col=str=>{for(const[re,c]of COL)if(hit(re,str))return c;return null};
+  let tb=hit(/효과음|소리|사운드|음향/)?'sfx':hit(/이펙트|텍스처|vfx|파티클/)?'vfx':hit(/캐릭터|검사|3d|모델|주인공|망토|목도리|스카프|삿갓|패랭이|앞모습|옆모습|뒷모습|겨눔|자세|걷기|배경/)?'c3d':null;
+  const find=T=>{for(const[id,a]of Object.entries(T))if(hit(new RegExp(a)))return id;return null};
+  if(!tb){const v=tabNow==='vfx'?find(AV):null,sx=!v&&tabNow!=='c3d'?find(AS):null;tb=v?'vfx':sx?'sfx':tabNow;if(v)A.push(['vfx',{id:v}]);if(sx)A.push(['sfx',{id:sx}])}
+  else if(tb==='sfx'){const id=find(AS);if(id)A.push(['sfx',{id}])}else if(tb==='vfx'){const id=find(AV);if(id)A.push(['vfx',{id}])}
+  const save=hit(/저장|다운|내려받|파일로/);
+  if(tb==='sfx'){const o={},p=A.length?PRE.find(x=>x.id===A[0][1].id):cur(),pm=p===cur()?{...S.m}:{...M0};let r;
+    if(r=hit(/(\d+)\s*(반음|음|키)?\s*(만큼)?\s*(높|올)/))o.p=pm.p+ +r[1];else if(r=hit(/(\d+)\s*(반음|음|키)?\s*(만큼)?\s*(낮|내리)/))o.p=pm.p-r[1];else if(hit(/높|고음|가늘|올려/))o.p=pm.p+2;else if(hit(/낮|저음|굵|내려(?!받)/))o.p=pm.p-2;
+    if(hit(/빠르|빨리|짧/))o.t=Math.max(50,pm.t-20);else if(hit(/느리|느린|천천|길게|길어|늘려/))o.t=Math.min(200,pm.t+20);
+    if(hit(/밝|날카|쨍|선명/))o.b=pm.b+.4;else if(hit(/어둡|둔탁|먹먹|묵직|부드럽/))o.b=pm.b-.4;
+    if(hit(/울림|잔향|메아리|공간감|에코/))o.r=hit(/빼|없|줄|적|건조|말고/)?Math.max(0,pm.r-30):pm.r+30;
+    if(hit(/원래대로|초기화|처음으로|기본값/))Object.assign(o,M0);
+    if(hit(/다른|딴|변형|또|새로 뽑|다시 뽑/))o.seed=(p===cur()?S.seed:1)+1;
+    if(A.length)Object.assign(A[0][1],o);else if(Object.keys(o).length)A.push(['sfx',o]);else if(hit(/재생|들려|틀어/))A.push(['play',{}])}
+  if(tb==='vfx'){const o={},c=col();if(c)o.color=c;let r;if(r=hit(/512|256|128/))o.size=+r[0];else if(hit(/크게|큰/))o.size=Math.min(512,VS.size*2);else if(hit(/작게|작은/))o.size=Math.max(128,VS.size/2);
+    if(hit(/다른|딴|변형|또|새로|다시/)){const id=A.length?A[0][1].id:VS.cur;o.seed=((VS.cards[id]||{}).seed||1)+1}
+    if(A.length)Object.assign(A[0][1],o);else if(Object.keys(o).length)A.push(['vfx',o])}
+  if(tb==='c3d'){const o={},parts=[[/짧은 망토|어깨/,'capelet'],[/망토|겉옷|옷/,'cloak'],[/목도리|스카프|가면|복면/,'scarf'],[/눈빛|눈/,'eye'],[/모자|삿갓|패랭이/,'hat']];
+    for(const[re,k]of parts){const r=hit(re);if(r){const c=col(m.slice(r.index,r.index+r[0].length+12));if(c)o.look={...(o.look||{}),[k]:c}}}
+    if(hit(/정면|앞모습|앞에서/))o.view='front';else if(hit(/3\/4|비스듬|사선|대각/))o.view='q34';else if(hit(/옆|측면/))o.view='side';else if(hit(/뒤|뒷모습/))o.view='back';
+    if(hit(/걷|걸어|걸음/))o.mode='walk';else if(hit(/칼|겨눔|겨누|전투|공격/))o.mode='ready';else if(hit(/대기|초롱|가만|서 있/))o.mode='idle';
+    if(hit(/투명/))o.bg='none';else if(hit(/들판|풀밭|초원/))o.bg='field';else if(hit(/어둠|어두운|밤배경|어둡/))o.bg='dark';
+    if(!o.look){if(hit(/기본 외형|기본색|원래 색/))o.skin='base';else if(hit(/심홍/))o.skin='crimson';else if(hit(/청록/))o.skin='teal';else if(hit(/밤하늘/))o.skin='night'}
+    if(hit(/멈춰|정지/))o.play=false;else if(hit(/움직여|재생/))o.play=true;
+    if(Object.keys(o).length)A.push(['hero',o]);
+    if(hit(/4방향|네 방향|사방|회전 시트|돌려 본/))A.push(['turn',{}]);else if(hit(/시트|프레임/))A.push(['sheet',{}])}
+  if(save)A.push(['save',{}]);
+  const left=msg.split(/\s+/).filter(Boolean).filter(w=>{const lw=w.toLowerCase();if(hits.some(h=>h&&(lw.includes(h.trim())||h.includes(lw))))return false;const b=strip(lw.replace(/[!?.,~ㅎㅋ]+/g,''));return b&&!FILL.has(b)&&!/^\d+$/.test(b)});
+  return{A,left,tb}}
+
+/* 실행 + 대화 기록 */
+const NM={sfx:'효과음',vfx:'이펙트',hero:'3D',save:'저장',sheet:'동작 시트',turn:'4방향 시트',play:'재생',tab:'탭',recipe:'새 소리'};
+function desc(k,o){if(k==='sfx'){const p=PRE.find(x=>x.id===S.id);return `${p.n} · 음높이 ${S.m.p>0?'+':''}${S.m.p} · 길이 ${S.m.t}% · 밝기 ${S.m.b>0?'+':''}${(+S.m.b).toFixed(1)} · 울림 ${S.m.r}% · 변형 #${S.seed}`}
+  if(k==='vfx'){const t=TX.find(x=>x.id===VS.cur),st=VS.cards[VS.cur];return `${t.n} · ${st.col} · ${VS.size}px · 변형 #${st.seed}`}
+  if(k==='hero'){const K={idle:'대기',walk:'걷기',ready:'칼 겨눔',front:'정면',q34:'3/4',side:'옆모습',back:'뒷모습',none:'투명 배경',field:'들판 배경',dark:'어둠 배경',base:'기본 외형',crimson:'심홍',teal:'청록',night:'밤하늘'};return '검사 3D · '+[o.mode,o.view,o.bg,o.skin].filter(Boolean).map(x=>K[x]||x).concat(o.look?['색 바꿈']:[],o.play===false?['멈춤']:[]).join(' · ')}return NM[k]||k}
+async function run(A){const done=[];for(const[k,o]of A){
+  if(k==='tab'){if(['sfx','vfx','c3d'].includes(o.tab))tab(o.tab);continue}
+  if(k==='recipe'){const p=addRecipe(o,true);S.id=p.id;S.seed=1;S.m={...M0};CT.sfx({});done.push('새 소리 “'+p.n+'” 를 레시피 목록에 넣었어요');continue}
+  if(!CT[k])continue;await CT[k](o);done.push(desc(k,o))}return done}
+const clog=$('#clog');
+function say(who,text,tag,pre){const d=document.createElement('div');d.className='msg '+who;const b=document.createElement('b');b.textContent=who==='me'?'나':'공방';const sp=document.createElement('span');sp.textContent=text;d.append(b,sp);
+  if(tag){const t=document.createElement('i');t.className='tag'+(tag==='0 토큰'?'':' c');t.textContent=tag;t.style.fontStyle='normal';d.append(t)}
+  if(pre){const p=document.createElement('pre');p.textContent=pre;d.append(p)}clog.append(d);while(clog.children.length>40)clog.firstChild.remove();clog.scrollTop=clog.scrollHeight;return sp}
+
+/* Claude: 한 번 묻고 JSON 하나로 받는다 (도구 왕복 없음 → 토큰 최소) */
+let SMP=null,CTL=null;const HIST=[];
+if(inA)window.claude.use('sample').then(f=>{SMP=f;hint()}).catch(()=>{});
+function hint(){$('#chint').textContent=SMP?'쉬운 말은 이 페이지가 바로 처리해요 (토큰 0). 못 알아들은 말만 Claude에게 짧게 물어요. 앞에 ?를 붙이면 바로 Claude에게 물어요.':'쉬운 말은 이 페이지가 바로 처리해요 (토큰 0). 새 소리 만들기처럼 어려운 말은 claude.ai 에서 이 페이지를 열었을 때 Claude가 처리해요.'}
+hint();
+function brief(){return `너는 게임 에셋 생성 페이지 "등불상단 공방"의 조수다. 사용자의 한국어 요청을 페이지 동작으로 바꾼다.
+JSON 하나만 답한다: {"say":"한국어 한두 문장","actions":[...]}
+동작:
+{"do":"tab","tab":"sfx|vfx|c3d"}
+{"do":"sfx","id":"효과음id","seed":1,"p":반음 -12~12,"t":길이% 50~200,"b":밝기 -1~1,"r":울림% 0~100} 바꿀 값만, 절대값
+{"do":"recipe","name":"이름","how":"한 줄 설명","dur":초,"rev":0~0.6,"loop":false,"drive":0~2,"layers":[...]} 목록에 없는 새 소리
+{"do":"vfx","id":"이펙트id","color":"#rrggbb","size":128|256|512,"seed":1}
+{"do":"hero","mode":"idle|walk|ready","view":"front|q34|side|back","bg":"none|field|dark","skin":"base|crimson|teal|night","look":{"cloak":"#hex","capelet":"#hex","scarf":"#hex","eye":"#hex","hat":"#hex"}}
+{"do":"save"} 지금 탭 저장 · {"do":"sheet"} 3D 8프레임 시트 · {"do":"turn"} 3D 4방향 시트
+레시피 레이어(시간 초, 주파수 Hz, g 음량 0~1, a 어택 h 유지 d 감쇠):
+tone{k:"tone",t0,f0,f1,dur,a,h,d,g,type:sine|tri|saw|sq,vib,vr} f0에서 f1로 미끄러짐
+noise{k:"noise",t0,c0,c1,sw,q,mode:lp|bp|hp,a,h,d,g,brown:1} 필터 노이즈. 쉭·바람·타격·폭발
+bell{k:"bell",t0,f,d,g} 금속·반짝 · pluck{k:"pluck",t0,f,d,g,br} 현 뜯기 · crackle{k:"crackle",t0,dur,rate,g,br} 타닥·불티
+루프는 loop:true 와 레이어 h:99. 레이어 8개 이하.
+예 검 휘두름: {"name":"검 휘두름","dur":0.35,"rev":0.06,"layers":[{"k":"noise","mode":"bp","c0":450,"c1":2800,"q":1.6,"a":0.08,"d":0.16,"sw":0.2,"g":1},{"k":"noise","mode":"hp","c0":3500,"c1":7000,"a":0.07,"d":0.08,"g":0.18},{"k":"tone","f0":180,"f1":120,"a":0.06,"d":0.1,"g":0.08}]}
+규칙: 있는 것을 고치면 되면 sfx·vfx·hero 로. 목록에 없는 소리만 recipe. 이펙트 모양 새로 만들기와 새 캐릭터는 이 페이지에서 못 하니 say 로 "Claude Code 세션에서 공방 스킬로 추가해야 해요"라고 알린다. 사람 목소리·동물 울음은 합성이 어렵다고 솔직히 말한다.
+효과음: ${PRE.map(p=>p.id+':'+p.n).join(', ')}
+이펙트: ${TX.map(t=>t.id+':'+t.n).join(', ')}`}
+function state(){const h=window.WORKSHOP.hero&&window.WORKSHOP.hero.state?window.WORKSHOP.hero.state():{};const st=VS.cards[VS.cur]||{};
+  return `[지금] 탭=${tabNow}; 효과음 id=${S.id} seed=${S.seed} p=${S.m.p} t=${S.m.t} b=${S.m.b} r=${S.m.r}; 이펙트 id=${VS.cur} color=${st.col||'기본'} size=${VS.size}; 3D ${JSON.stringify(h)}`}
+async function ask(msg){if(!SMP){say('ai','이 말은 페이지가 못 알아들었어요. claude.ai 에서 열면 Claude가 처리해요. 예: “금화 소리 높게”, “폭발 파랗게”, “검사 옆모습 걷기”');return}
+  CTL=new AbortController();const btn=$('#csend');btn.textContent='멈춤';const sp=say('ai','생각 중…','Claude');
+  const turns=[{role:'user',content:brief()},...HIST.slice(-6),{role:'user',content:state()+'\n[요청] '+msg}];
+  try{const r=await SMP.json(turns,{modelTier:$('#ctier').value,cache:false,signal:CTL.signal});
+    const acts=(Array.isArray(r&&r.actions)?r.actions:[]).slice(0,8).filter(a=>a&&typeof a==='object').map(a=>[String(a.do),a]);
+    let done=[];try{done=await run(acts)}catch(e){done.push('일부 동작 실패: '+e.message)}
+    const text=String((r&&r.say)||'').slice(0,300)||'처리했어요';sp.textContent=text+(done.length?' — '+done.join(' / '):'');
+    HIST.push({role:'user',content:msg},{role:'assistant',content:JSON.stringify(r).slice(0,1500)})}
+  catch(e){const c=e&&e.code;sp.textContent=c==='cancelled'?'멈췄어요':c==='not_granted'||c==='sampling_disabled'||c==='not_declared'?'Claude 사용이 허용되지 않았어요. 쉬운 말만 처리할게요':c==='rate_limited'?'잠시 너무 많이 물었어요. 조금 뒤에 다시 보내 주세요':c==='invalid_json'?'답을 해석하지 못했어요. 조금 더 짧게 말해 주세요':'Claude에게 묻지 못했어요 ('+(c||'오류')+')';if(['not_granted','sampling_disabled','not_declared'].includes(c)){SMP=null;hint()}}
+  finally{CTL=null;btn.textContent='보내기'}}
+$('#cform').addEventListener('submit',async e=>{e.preventDefault();if(CTL){CTL.abort();return}const inp=$('#cin'),msg=inp.value.trim().slice(0,500);if(!msg)return;inp.value='';say('me',msg);
+  const force=msg.startsWith('?');const L=force?{A:[],left:[msg]}:local(msg);
+  if(L.A.length&&(!L.left.length||!SMP)){try{const d=await run(L.A);say('ai',d.join(' / ')+(L.left.length?' (못 알아들은 말: '+L.left.join(' ')+')':''),'0 토큰')}catch(er){say('ai','못 했어요: '+er.message,'0 토큰')}return}
+  await ask(force?msg.slice(1).trim():msg)});
+window.WORKSHOP.chat={local:m=>local(m),run,addRecipe,brief,state};
 }
 </script>
 <script type="module">
@@ -706,6 +874,19 @@ let last = 0;
 function loop(ts) { const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; if (R3 && !$q('#c3d').hidden && H.play && !rm3.matches) { H.t = (H.t + dt / (H.mode === 'walk' ? 1 : H.mode === 'ready' ? 2 : 2.6)) % 1; frame() } requestAnimationFrame(loop) }
 requestAnimationFrame(loop);
 document.addEventListener('tab', async e => { if (e.detail === 'c3d' && await ready) { init(); fit() } });
+// 채팅·명령에서 부르는 조작
+const MODE_K = { idle: '대기 (초롱)', walk: '걷기', ready: '칼 겨눔' }, VIEW_K = { front: '정면', q34: '3/4', side: '옆', back: '뒤' }, BG_K = { none: '투명', field: '들판', dark: '어둠' }, SKIN_K = { base: '기본', crimson: '심홍', teal: '청록', night: '밤하늘' };
+W.hero.apply = async (o = {}) => {
+  if (!await ready) throw new Error('3D 엔진을 불러오지 못했어요'); init(); let rb = false;
+  if (MODE_K[o.mode]) { H.mode = o.mode; H.t = 0; press('#hmode', MODE_K[o.mode]) }
+  if (VIEW_K[o.view]) { H.yaw = VIEWS[VIEW_K[o.view]]; H.elev = o.view === 'side' ? .07 : .12; press('#hview', VIEW_K[o.view]) }
+  if (BG_K[o.bg] && o.bg !== H.bg) { H.bg = o.bg; press('#hbg', BG_K[o.bg]); rb = true }
+  if (SKIN_K[o.skin]) { H.look = { ...SKINS[SKIN_K[o.skin]] }; press('#hskin', SKIN_K[o.skin]); rb = true }
+  if (o.look && typeof o.look === 'object') { const lk = {}; for (const k of ['cloak', 'capelet', 'scarf', 'eye', 'hat', 'trim']) if (/^#[0-9a-f]{6}$/i.test(String(o.look[k] || ''))) lk[k] = o.look[k]; if (Object.keys(lk).length) { H.look = { ...H.look, ...lk }; press('#hskin', ''); rb = true } }
+  if (typeof o.play === 'boolean') { H.play = o.play; $q('#hplay').textContent = H.play ? '■ 멈춤' : '▶ 재생' }
+  if (rb) { syncColors(); rebuild() } fit(); frame();
+};
+W.hero.state = () => ({ mode: H.mode, yaw: +H.yaw.toFixed(2), bg: H.bg, look: H.look });
 </script>
 </body>
 </html>
