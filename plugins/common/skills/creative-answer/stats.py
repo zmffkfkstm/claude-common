@@ -1,8 +1,10 @@
-# history.md 평가 기록을 세어 state.md 의 "## 통계" 절을 덮어쓴다. 사용: python stats.py
+# history.md 평가 기록을 세어 state.md 의 "## 통계" 절을 덮어쓴다. 사용: python stats.py <기록 폴더>
 import os, re, sys
 from collections import Counter, defaultdict
 sys.stdout.reconfigure(encoding="utf-8")
-D = os.path.dirname(os.path.abspath(__file__))
+if len(sys.argv) != 2 or not all(os.path.isfile(os.path.join(sys.argv[1], f)) for f in ("history.md", "state.md")):
+    sys.exit("사용: python stats.py <기록 폴더>  (history.md 와 state.md 가 있는 폴더)")
+D = sys.argv[1]
 KEYS = ("id", "q", "cand", "op", "lv", "pre", "pred", "res")
 
 rows = []

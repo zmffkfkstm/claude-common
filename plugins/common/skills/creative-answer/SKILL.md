@@ -15,19 +15,21 @@ description: 흔한 질문에도 흔하지 않은 답을 낸다. 독립 기준�
 - **5. 평가 반영** — history.md 행 추가 → stats.py 실행 → 채점·규칙 수정 제안
 - **금지 사항**
 
-## 파일 구성 (모두 이 스킬 폴더)
+## 파일 구성
 | 파일 | 내용 | 수정 주체 |
 |---|---|---|
-| `state.md` | 창의 판단 규칙, 규칙 변경 이력, 연산자 정의, 통계 | 규칙은 Edit(사용자 동의 후), **통계 절은 stats.py만** |
-| `history.md` | 평가 기록 표 (계속 늘어남) | 행 추가만 (Edit) |
-| `stats.py` | history.md를 세어 state.md "## 통계" 절을 덮어씀 | 수정하지 않음 |
+| `state.md` (기록 폴더) | 창의 판단 규칙, 규칙 변경 이력, 연산자 정의, 통계 | 규칙은 Edit(사용자 동의 후), **통계 절은 stats.py만** |
+| `history.md` (기록 폴더) | 평가 기록 표 (계속 늘어남) | 행 추가만 (Edit) |
+| `stats.py` (스킬 폴더) | history.md를 세어 state.md "## 통계" 절을 덮어씀 | 수정하지 않음 |
+| `portable-prompt.md` (기록 폴더) | 다른 AI 채팅에 붙여 쓰는 이식용 프롬프트 | 요청 시 |
 
 ## 0. 준비
-- **작업 폴더 정하기**: 기록 파일(state.md·history.md·stats.py)은 claude-common 저장소의 `plugins/common/skills/creative-answer/`에 있는 것을 쓴다. 플러그인 캐시 안의 사본은 고쳐도 사라지므로 쓰지 않는다.
-  - 스킬 폴더가 그 저장소 안이면(로컬 정션 포함) 그대로 쓴다.
-  - 아니면 `~/claude-common`을 쓴다. 없으면 `git clone https://github.com/zmffkfkstm/claude-common ~/claude-common`.
-- 작업 폴더 저장소에서 `git pull`로 최신 기록을 받는다. 실패하면 알리고 계속한다.
-- 아래 모든 단계의 `state.md`·`history.md`·`stats.py`는 작업 폴더의 파일이다.
+- **기록 폴더 정하기**: 기록(state.md·history.md)은 `indie-concepts` 저장소의 `creative-answer/`에 있다. 아이디어가 담기므로 공개 저장소인 claude-common 에는 두지 않는다.
+  1. 이미 받아 둔 저장소를 쓴다 (세션에 붙은 `indie-concepts`, 없으면 `~/indie-concepts`).
+  2. 없으면 클라우드 세션은 `add_repo` 도구로 `zmffkfkstm/indie-concepts` 를 붙이고(기록을 push 해야 하므로 `access: push`) 안내대로 clone 한다. PC 는 `git clone https://github.com/zmffkfkstm/indie-concepts ~/indie-concepts` (GitHub 로그인 필요).
+  3. 그래도 없으면 사용자에게 알리고, 기록 없이(누적 규칙·통계 없이) 할지 묻는다. 새 기록을 claude-common 에 만들지 않는다.
+- 기록 저장소에서 `git pull`로 최신 기록을 받는다. 실패하면 알리고 계속한다.
+- 아래 모든 단계의 `state.md`·`history.md`는 기록 폴더의 파일이고, `stats.py`는 이 스킬 폴더의 파일이다.
 - `state.md`만 Read한다. 규칙·연산자 정의·통계가 이번 실행의 기준이다.
 - `history.md`는 통째로 읽지 않는다 (커질수록 맥락 낭비). 필요한 행만 Grep한다.
 
@@ -61,10 +63,10 @@ description: 흔한 질문에도 흔하지 않은 답을 낸다. 독립 기준�
 
 ## 5. 평가 반영
 1. `history.md` 표 끝에 후보마다 한 줄 추가 (ID, 질문, 후보, 연산자, 층위, 기존 사례, 예측, 판정). 8칸 형식을 지킨다 — stats.py가 이 형식만 센다.
-2. `python stats.py` 실행 → state.md "## 통계" 절이 갱신되고 같은 내용이 출력된다. **통계를 직접 세거나 손으로 고치지 않는다.**
+2. `python <스킬 폴더>/stats.py <기록 폴더>` 실행 → state.md "## 통계" 절이 갱신되고 같은 내용이 출력된다. **통계를 직접 세거나 손으로 고치지 않는다.**
 3. 출력과 이번 회차 예측을 비교해 채점 결과를 보여준다 (확정 예측 적중 / 예측 불가의 실제 판정).
 4. **틀린 예측이 있으면** 원인을 찾아 규칙 추가·수정안을 `이전 → 이후`로 보여주고, 사용자가 동의하면 state.md 규칙 절을 Edit로 고친다. "규칙 변경 이력"에 날짜와 근거를 적는다.
-5. 작업 폴더 저장소에서 바뀐 파일을 커밋하고 push한다 (메시지 예: `[skill] creative-answer: <질문> 평가 반영`). 이 저장소는 공개다. main에 push가 안 되면(클라우드 세션 브랜치 제한 등) 현재 브랜치에 push하고, main에 머지해야 다음 세션에 반영된다고 알린다.
+5. 기록 저장소(indie-concepts)에서 바뀐 파일을 커밋하고 push한다 (메시지 예: `[분석] creative-answer: <질문> 평가 반영`). claude-common 에는 기록을 커밋하지 않는다. main에 push가 안 되면(클라우드 세션 브랜치 제한 등) 현재 브랜치에 push하고, main에 머지해야 다음 세션에 반영된다고 알린다.
 
 ## 금지 사항
 - 기준점을 메인 맥락에서 직접 만들지 않는다 (편향).
