@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>퀘스트 밴딧 시뮬레이터</title>
+<meta name="claude:search" content="숨은 성향을 가진 가상 유저 수천 명에게 퀘스트 루트와 난이도를 추천해 보는 시뮬레이터. 톰슨 샘플링 밴딧을 고정 규칙·계단 규칙·무작위와 비교해 완료율, 보상, 루트 점유율, 엔트로피를 지도와 선 그래프로 보여 준다. 페이지 안에서 세대 학습을 돌려 추천 정책을 키우고 복사해 게임에 넣는다. 바다색 지도 느낌의 화면. 멀티암드 밴딧, 추천 시스템 실험실.">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sea:light-dark(#bfe3ee,#0d1c24);--bg:light-dark(#f7f9f4,#0a161d);--pan:light-dark(#ffffff,#12252f);--ink:light-dark(#13242e,#e9f1f3);--mute:light-dark(#50636d,#a3b6bf);--line:light-dark(#dbe3e2,#29404c);--hot:light-dark(#b30f62,#ff7db8);
+--c-bandit:light-dark(#257de0,#338ced);--c-fixed:light-dark(#f47230,#e76624);--c-stair:light-dark(#00b894,#00a888);--c-random:light-dark(#f2a600,#d28e05);--c-oracle:var(--mute)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Noto Sans KR',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,44px) max(4vw,16px)}.in{max-width:1240px;margin:auto}
+header.band{background:var(--sea)}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.1;font-weight:800;margin:0 0 8px}h2{font-size:24px;line-height:1.2;font-weight:800;margin:0 0 6px}h3{font-size:16px;margin:0 0 4px}
+p{margin:0 0 14px;max-width:68ch}.mute,small{color:var(--mute);font-size:14px}
+form{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:end;margin:18px 0}
+label{display:grid;gap:3px;font-size:14px;flex:1 1 104px;max-width:170px}
+input,select,textarea,button{font:inherit;font-size:16px;color:var(--ink);background:var(--pan);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 10px;width:100%}
+button{width:auto;padding:8px 18px;cursor:pointer;font-weight:600}button.go{background:var(--hot);border-color:var(--hot);color:light-dark(#fff,#2a0317)}button:disabled{opacity:.55;cursor:default}
+button[aria-pressed=true]{background:var(--ink);color:var(--pan)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--hot)}
+.maps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}
+.pan{background:var(--pan);border-radius:12px;padding:14px;margin:0}
+.key::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:7px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 10px;font-size:14px}
+svg{display:block;width:100%;overflow:visible}svg text{fill:var(--mute);font-size:13px;font-family:inherit}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}thead th{font-size:14px;color:var(--mute);font-weight:600}tr.me td{font-weight:800}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--pan);border-radius:8px;padding:8px 11px;font-size:14px;max-width:240px;white-space:pre-line}#tip[hidden]{display:none}
+pre{overflow-x:auto;background:var(--pan);border-radius:12px;padding:14px;font-size:14px;line-height:1.5;margin:0}
+#err{color:var(--hot);font-weight:600}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;border:0;padding:3px 0}.stack td:first-child{font-weight:800}.stack td:not(:first-child)::before{content:attr(data-l);color:var(--mute);font-weight:400}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+<h1>퀘스트 밴딧 시뮬레이터</h1>
+<p id="find" aria-live="polite">가상 유저를 만드는 중입니다.</p>
+<form id="f">
+<label>가상 유저<select id="users"><option>300</option><option selected>1000</option><option>3000</option><option>10000</option></select></label>
+<label>회차<input id="rounds" type="number" min="5" max="200" value="50"></label>
+<label>루트 수<input id="routes" type="number" min="2" max="52" value="26"></label>
+<label>난이도 단계<input id="levels" type="number" min="2" max="30" value="10"></label>
+<label>유저 평균 실력<input id="skill" type="number" min="0.5" max="20" step="any" value="4.2"></label>
+<label>밴딧이 노릴 것<select id="aim"><option value="1">보상</option><option value="0.5" selected>반반</option><option value="0.1">완료율</option></select></label>
+<label>쏠림 억제<input id="div" type="number" min="0" max="10" step="any"></label>
+<label>씨앗<input id="seed" type="number" min="1" value="1"></label>
+<button class="go" id="run">돌리기</button>
+</form>
+<div class="bar" role="progressbar" aria-label="진행"><i id="prog"></i></div><p id="err" role="alert"></p>
+<div class="maps" id="maps"></div>
+
+</div></header>
+<main>
+<section class="band"><div class="in"><h2>규칙끼리 비교</h2><p class="mute">같은 유저, 같은 운으로 겨룹니다. 엔트로피 1은 모든 루트가 고르게 쓰인 상태이고, 낮을수록 획일화된 상태입니다.</p>
+<table class="stack" id="tab"><thead><tr><th>규칙</th><th>완료율</th><th>유저당 보상</th><th>루트 엔트로피</th><th>1위 루트 점유율</th><th>1인당 루트 수</th></tr></thead><tbody></tbody></table></div></section>
+<section class="band" style="padding-top:0"><div class="in"><h2>회차가 쌓일수록</h2><div class="legend" id="leg"></div><div class="two" id="lines"></div></div></section>
+<section class="band" style="padding-top:0"><div class="in"><h2>루트 점유율</h2><div class="row" id="who"></div><div class="pan"><svg id="share" role="img" aria-label="루트별 점유율"></svg></div>
+<h2 style="margin-top:32px">성향이 다른 유저에게 맞춰 주나</h2><p class="mute">자기가 가장 좋아하는 성향의 루트를 받은 비율입니다. 괄호 안은 완료율입니다.</p><table class="stack" id="types"><thead></thead><tbody></tbody></table></div></section>
+<section class="band" style="background:var(--sea)"><div class="in"><h2>세대 학습</h2><p>한 세대마다 새 가상 유저로 도전자 정책을 네 개 만들고, 처음 보는 유저에게서 지금 정책을 확실히 이긴 도전자만 자리를 물려받습니다. 결과는 이 브라우저에 저장됩니다.</p>
+<div class="row"><button class="go" id="ev1">1세대 학습</button><button id="ev5">5세대 학습</button><button id="stop" hidden>멈추기</button><button id="copy">정책 복사</button><button id="undo">처음 정책으로</button></div>
+<p id="gen" aria-live="polite"></p><div class="two"><div class="pan"><h3>유저당 보상 (정답지 대비)</h3><div id="exam"></div></div><div class="pan"><h3>세대 기록</h3><div id="hist" style="max-height:260px;overflow:auto"></div></div></div>
+<details><summary>다른 데서 학습한 정책이나 내 게임 루트 목록 넣기</summary><label style="max-width:none">정책 JSON 또는 목록 JSON (traits, routes, levels, reward)<textarea id="paste" rows="5"></textarea></label><div class="row"><button id="load">넣기</button><button id="uncat" hidden>견본 목록으로 돌아가기</button></div><p id="lmsg" aria-live="polite"></p></details></div></section>
+<section class="band"><div class="in"><h2>게임에 넣기</h2><p>Claude Code 세션이라면 “퀘스트 밴딧 이 게임에 넣어줘”라고 하면 됩니다. 직접 넣을 때는 아래 코드가 전부입니다.</p>
+<div class="two"><div><h3>웹·Node 게임</h3><pre>const qb = new QuestBandit.Brain({ catalog, policy, state });
+const picks = qb.recommend('player', { count: 3 });
+// 퀘스트가 끝나면: 완료 true, 포기 false
+qb.report('player', picks[0].route, picks[0].level, true);
+localStorage.qb = JSON.stringify(qb.save());</pre></div><div><h3>Godot 4</h3><pre>var qb := QuestBandit.new()
+qb.setup(catalog, policy)
+var picks := qb.recommend("player", 3)
+qb.report("player", picks[0].route, picks[0].level, true)
+qb.save_to("user://quest_state.json")</pre></div></div></div></section>
+</main>
+<div id="tip" hidden></div>
+<script id="engine">/*ENGINE*/</script>
+<script>
+{
+const Q=QuestBandit,$=i=>document.getElementById(i),BASE=/*POLICY*/,KEY='quest-bandit-policy',KINDS=['bandit','fixed','stair','random','oracle'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),pc=x=>(x*100).toFixed(1)+'%',col=k=>`var(--c-${k})`;
+let policy=BASE,cat=null,res=null,who='bandit',busy=0,stop=false,worker=null;
+try{const s=localStorage.getItem(KEY);if(s)policy=Q.checkPolicy(JSON.parse(s))}catch{}
+$('div').value=policy.hyper.diversity;
+/* 계산은 워커에서: 화면이 멈추지 않는다 */
+const src=$('engine').textContent+`;onmessage=e=>{const{id,fn,a}=e.data,Q=self.QuestBandit,up=p=>postMessage({id,p});try{
+const r=fn==='compare'?Q.compare({...a,onProgress:up}):fn==='evolve'?Q.evolve(a.policy,{seed:a.seed,users:400,onStep:(i,n)=>up(i/n)}):Q.exam(a.policy,{users:300,worlds:4});postMessage({id,r})}catch(x){postMessage({id,e:x.message})}}`;
+const jobs={};let jid=0;
+const boot=()=>{worker=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));worker.onmessage=e=>{const{id,p,r,e:x}=e.data,j=jobs[id];if(p!==undefined){$('prog').style.width=p*100+'%';return}delete jobs[id];x?j[1](Error(x)):j[0](r)};worker.onerror=e=>{for(const k in jobs){jobs[k][1](Error(e.message||'계산 워커 오류'));delete jobs[k]}}};
+const call=(fn,a)=>new Promise((y,n)=>{if(!worker)boot();jobs[++jid]=[y,n];worker.postMessage({id:jid,fn,a})});
+const lock=d=>{busy+=d;for(const b of['run','ev1','ev5','load','undo'])$(b).disabled=busy>0;if(!busy)$('prog').style.width=0};
+const tip=(e,t)=>{const b=$('tip');b.textContent=t;b.hidden=false;const w=b.offsetWidth,h=b.offsetHeight;b.style.left=Math.max(6,Math.min(innerWidth-w-6,e.clientX+14))+'px';b.style.top=(e.clientY-h-12<6?e.clientY+16:e.clientY-h-12)+'px'};
+const untip=()=>$('tip').hidden=true;addEventListener('scroll',untip,{passive:true});
+
+async function sim(){
+  if(busy)return;lock(1);$('err').textContent='';
+  try{const n=(k)=>{const e=$(k),v=+e.value;if(e.value===''||!e.checkValidity())throw Error(e.closest('label').firstChild.textContent.trim()+' 값을 확인해 주세요');return v};
+    const seed=n('seed'),c=cat||Q.sampleCatalog({seed,routes:n('routes'),levels:n('levels')});
+    res={cat:c,r:await call('compare',{catalog:c,users:n('users'),rounds:n('rounds'),seed,skill:n('skill'),aim:n('aim'),diversity:n('div'),policy,kinds:KINDS})};draw();
+  }catch(e){$('err').textContent=e.message}finally{lock(-1)}
+}
+function draw(){
+  if(!res)return;const{r,cat:c}=res,B=r[0],rules=r.slice(1,4),best=rules.reduce((a,b)=>b.reward>a.reward?b:a),d=B.reward/best.reward-1;
+  $('find').textContent=`${B.users.toLocaleString()}명에게 ${B.rounds}회차를 준 결과, 밴딧의 유저당 보상은 규칙 중 가장 나은 ${best.name}보다 ${Math.abs(d*100).toFixed(0)}% ${d>=0?'많고':'적고'}, 완료율은 ${pc(B.completion)}입니다. 가장 많이 쓰인 루트의 점유율은 ${pc(B.topShare)}입니다.`;
+  const R=c.routes.length,D=c.levels;
+  $('maps').innerHTML=r.map(x=>{const mx=Math.max(...x.grid),W=100/R;
+    return `<figure class="pan"><h3 class="key" style="--c:${col(x.kind)}">${x.name}</h3><small>${Q.POLICIES[x.kind].desc}</small><svg data-k="${x.kind}" viewBox="0 0 ${R*10} ${D*10}" preserveAspectRatio="none" style="height:${Math.min(220,Math.max(110,D*14))}px;margin-top:8px" role="img" aria-label="${x.name} 추천 지도, 1위 루트 점유율 ${pc(x.topShare)}">${x.grid.map((g,i)=>{const a=Math.floor(i/D),l=i%D;return `<rect x="${a*10+.5}" y="${(D-1-l)*10+.5}" width="9" height="9" fill="var(--c-bandit)" fill-opacity="${(.05+.95*Math.sqrt(g/mx)).toFixed(3)}"/>`}).join('')}</svg><small style="display:flex;justify-content:space-between"><span>${esc(c.routes[0].id)}</span><span>위로 갈수록 어려움 (1~${D})</span><span>${esc(c.routes[R-1].id)}</span></small></figure>`}).join('')+`<p class="mute" style="align-self:center;margin:0">가로는 루트, 세로는 난이도. 진할수록 그 칸을 많이 줬다는 뜻입니다. 정답지는 숨은 성향을 다 아는 상한선이라 실제로는 만들 수 없습니다.</p>`;
+  for(const s of $('maps').querySelectorAll('svg')){const x=r.find(q=>q.kind===s.dataset.k);s.onpointermove=e=>{const b=s.getBoundingClientRect(),a=Math.min(R-1,Math.max(0,Math.floor((e.clientX-b.left)/b.width*R))),l=D-1-Math.min(D-1,Math.max(0,Math.floor((e.clientY-b.top)/b.height*D)));tip(e,`${(x.grid[a*D+l]*100).toFixed(2)}%\n루트 ${c.routes[a].name}, 난이도 ${l+1}`)};s.onpointerleave=untip}
+  const L=[...document.querySelectorAll('#tab th')].map(t=>t.textContent),cells=(a,h)=>a.map((v,i)=>`<td data-l="${esc(h[i])}">${v}</td>`).join('');
+  $('tab').tBodies[0].innerHTML=r.map(x=>`<tr class="${x.kind==='bandit'?'me':''}">${cells([`<span class="key" style="--c:${col(x.kind)}">${x.name}</span>`,pc(x.completion),x.reward.toFixed(1),x.entropy.toFixed(3),pc(x.topShare),x.personalRoutes.toFixed(1)],L)}</tr>`).join('');
+  const H=['규칙',...c.traits.map(esc)];$('types').tHead.innerHTML='<tr>'+H.map(h=>`<th>${h}</th>`).join('')+'</tr>';
+  $('types').tBodies[0].innerHTML=r.map(x=>`<tr class="${x.kind==='bandit'?'me':''}">${cells([`<span class="key" style="--c:${col(x.kind)}">${x.name}</span>`,...x.byType.map(t=>`${pc(t.match)} (${pc(t.completion)})`)],['규칙',...c.traits])}</tr>`).join('');
+  $('leg').innerHTML=r.map(x=>`<span class="key" style="--c:${col(x.kind)}">${x.name}${x.kind==='oracle'?' (점선)':''}</span>`).join('');
+  $('who').innerHTML=r.map(x=>`<button data-k="${x.kind}" aria-pressed="${x.kind===who}">${x.name}</button>`).join('');
+  charts();
+}
+$('who').onclick=e=>{const k=e.target.dataset.k;if(k){who=k;draw()}};
+const M=[['done','완료율',v=>Math.round(v*100)+'%',1],['reward','유저당 보상',v=>v>=10?v.toFixed(0):v.toFixed(1),0],['entropy','루트 엔트로피',v=>v.toFixed(2),1],['level','평균 난이도',v=>v.toFixed(1),0]];
+$('lines').innerHTML=M.map(m=>`<div class="pan"><h3>${m[1]}</h3><svg data-m="${m[0]}" height="210" tabindex="0" role="img" aria-label="회차별 ${m[1]}"></svg></div>`).join('');
+const nice=v=>{const p=10**Math.floor(Math.log10(v)),q=v/p;return (q<=1?1:q<=2?2:q<=4?4:q<=5?5:q<=8?8:10)*p};
+function charts(){
+  if(!res)return;const{r,cat:c}=res;
+  for(const s of document.querySelectorAll('#lines svg')){const[m,,f,unit]=M.find(q=>q[0]===s.dataset.m),W=s.clientWidth||400,H=210,l=44,b=26,t=8,n=r[0].rounds,mx=unit||nice(Math.max(...r.flatMap(x=>x.series[m]))),X=i=>l+(n<2?0:i/(n-1)*(W-l-8)),Y=v=>t+(1-v/mx)*(H-t-b);
+    s.innerHTML=[0,.25,.5,.75,1].map(g=>`<line x1="${l}" x2="${W-8}" y1="${Y(g*mx)}" y2="${Y(g*mx)}" stroke="var(--line)"/><text x="${l-7}" y="${Y(g*mx)+4}" text-anchor="end">${f(g*mx)}</text>`).join('')+`<text x="${l}" y="${H-4}">1회차</text><text x="${W-8}" y="${H-4}" text-anchor="end">${n}회차</text>`+[...r].reverse().map(x=>`<path fill="none" stroke="${col(x.kind)}" stroke-width="2" stroke-linejoin="round" ${x.kind==='oracle'?'stroke-dasharray="6 4"':''} d="${x.series[m].map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}"/>`).join('')+`<line class="x" y1="${t}" y2="${H-b}" stroke="var(--mute)" visibility="hidden"/>`;
+    const x=s.querySelector('.x'),at=(i,e)=>{x.setAttribute('x1',X(i));x.setAttribute('x2',X(i));x.setAttribute('visibility','visible');tip(e,`${i+1}회차\n`+r.map(q=>`${f(q.series[m][i])}  ${q.name}`).join('\n'))};let k=0;
+    const hide=()=>{x.setAttribute('visibility','hidden');untip()},key=()=>{const o=s.getBoundingClientRect();at(k,{clientX:o.left+X(k),clientY:o.top+40})};
+    s.onpointermove=e=>at(k=Math.max(0,Math.min(n-1,Math.round((e.clientX-s.getBoundingClientRect().left-l)/(W-l-8)*(n-1)))),e);s.onpointerleave=s.onblur=hide;s.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();k=Math.max(0,Math.min(n-1,k+d));key()}}}
+  const s=$('share'),x=r.find(q=>q.kind===who),R=c.routes.length,W=s.clientWidth||600,H=230,l=44,b=24,mx=nice(Math.max(...x.route,1.5/R)),bw=(W-l)/R,Y=v=>10+(1-v/mx)*(H-10-b),fw=Math.min(24,Math.max(2,bw-2)),top=x.route.indexOf(Math.max(...x.route));s.setAttribute('height',H);
+  s.innerHTML=[0,.5,1].map(g=>`<line x1="${l}" x2="${W}" y1="${Y(g*mx)}" y2="${Y(g*mx)}" stroke="var(--line)"/><text x="${l-7}" y="${Y(g*mx)+4}" text-anchor="end">${+(g*mx*100).toFixed(1)}%</text>`).join('')+x.route.map((v,i)=>{const px=l+i*bw+(bw-fw)/2,y=Y(v),h=H-b-y,q=Math.min(4,h,fw/2);return `<path fill="${col(who)}" d="M${px} ${H-b}v${-(h-q)}q0 ${-q} ${q} ${-q}h${fw-2*q}q${q} 0 ${q} ${q}v${h-q}z"/>${R<=26||i%2===0?`<text x="${l+(i+.5)*bw}" y="${H-7}" text-anchor="middle">${esc(c.routes[i].id.slice(0,Math.max(1,Math.floor(bw/8))))}</text>`:''}`}).join('')+`<line x1="${l}" x2="${W}" y1="${Y(1/R)}" y2="${Y(1/R)}" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${W}" y="${Math.max(12,Y(Math.max(...x.route.slice(-Math.ceil(130/bw)),1/R))-8)}" text-anchor="end">고르게 나눈 값 ${pc(1/R)}</text>`;
+  s.onpointermove=e=>{const i=Math.floor((e.clientX-s.getBoundingClientRect().left-l)/bw);i>=0&&i<R?tip(e,`${pc(x.route[i])}\n루트 ${c.routes[i].name}${i===top?' (1위)':''}\n`+c.traits.map((t,j)=>`${t} ${Math.round(c.routes[i].mix[j]*100)}%`).join(', ')):untip()};s.onpointerleave=untip;
+}
+let wide=0;const ro=new ResizeObserver(()=>{if(innerWidth!==wide){wide=innerWidth;charts()}});ro.observe(document.body);
+
+/* 세대 학습 */
+let cold=null;const examCache=new Map();
+async function learned(){
+  $('gen').textContent=`지금 정책은 ${policy.generation}세대입니다. 탐색 세기 ${policy.hyper.explore}, 다양성 ${policy.hyper.diversity}.`;
+  $('hist').innerHTML=[...policy.history].reverse().map(h=>`<div style="padding:5px 0;border-bottom:1px solid var(--line)">${esc(h.gen)}세대 ${h.win?`<b>교체</b>${h.gain?' +'+(h.gain*100).toFixed(1)+'%':''}`:'유지'}${h.source?' ('+esc(h.source)+')':''}</div>`).join('')||'아직 학습하지 않았습니다.';
+  const key=JSON.stringify([policy.hyper,policy.prior,policy.aim]);if(!cold)cold=await call('exam',{policy:Q.coldPolicy()});if(!examCache.has(key))examCache.set(key,await call('exam',{policy}));const e=examCache.get(key),mx=e.oracle.reward;
+  $('exam').innerHTML=[['백지 정책',cold.bandit,''],[policy.generation+'세대 정책',e.bandit,'bandit'],['정답지',e.oracle,'oracle']].map(([n,v,k])=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><span>${n}</span><b>${v.reward.toFixed(1)}</b></div><div style="height:18px;border-radius:0 4px 4px 0;background:${k?col(k):'color-mix(in srgb,var(--c-bandit) 45%,var(--pan))'};width:${v.reward/mx*100}%"></div><small>완료율 ${pc(v.completion)}, 엔트로피 ${v.entropy.toFixed(3)}</small></div>`).join('');
+}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(policy))}catch{}};
+async function train(n){
+  if(busy)return;lock(1);stop=false;$('stop').hidden=false;let wins=0,i=0;
+  try{for(;i<n&&!stop;i++){$('gen').textContent=`${policy.generation+1}세대 학습 중 (${i+1}/${n}). 도전자를 겨루고 있습니다.`;const r=await call('evolve',{policy,seed:Math.floor(Math.random()*1e9)});policy=r.policy;wins+=r.win;keep()}
+    if(wins)$('div').value=policy.hyper.diversity;await learned();$('gen').textContent+=` 방금 ${i}세대 중 ${wins}번 교체됐습니다.`}
+  catch(e){$('gen').textContent='학습 실패: '+e.message}finally{$('stop').hidden=true;lock(-1)}
+  if(wins)sim();
+}
+$('ev1').onclick=()=>train(1);$('ev5').onclick=()=>train(5);$('stop').onclick=()=>{stop=true;$('gen').textContent='이번 세대까지만 마치고 멈춥니다.'};
+$('undo').onclick=async()=>{policy=BASE;try{localStorage.removeItem(KEY)}catch{}$('div').value=policy.hyper.diversity;await learned();sim()};
+$('copy').onclick=async()=>{const t=JSON.stringify(policy);try{await navigator.clipboard.writeText(t);$('gen').textContent='정책을 복사했습니다. Claude Code 세션에 “이 퀘스트 밴딧 정책 채택해줘”와 함께 붙여 넣으세요.'}catch{$('paste').value=t;$('paste').closest('details').open=true;$('paste').select();$('gen').textContent='복사가 막혀 있어 아래 칸에 정책을 적어 뒀습니다.'}};
+$('load').onclick=async()=>{try{const j=JSON.parse($('paste').value);if(j.format){const p=Q.checkPolicy(j);if(p.traits!==3)throw Error('이 페이지는 성향 3개 정책만 씁니다');policy=p;$('div').value=p.hyper.diversity;keep();$('lmsg').textContent='정책을 넣었습니다.';await learned()}else{cat=Q.catalog(j);$('uncat').hidden=false;$('routes').disabled=$('levels').disabled=true;$('lmsg').textContent=`목록을 넣었습니다. 루트 ${cat.routes.length}개, 난이도 ${cat.levels}단계.${cat.traits.length===3?"":" 성향이 3개가 아니라 밴딧은 사전 지식 없이 시작합니다."}`}sim()}catch(e){$('lmsg').textContent='넣지 못했습니다: '+e.message}};
+$('uncat').onclick=()=>{cat=null;$('uncat').hidden=true;$('routes').disabled=$('levels').disabled=false;$('lmsg').textContent='';sim()};
+$('f').onsubmit=e=>{e.preventDefault();sim()};
+const start=d=>{for(const k in d.v||{})if($(k))$(k).value=d.v[k];if(d.cat){cat=d.cat;$('uncat').hidden=false;$('routes').disabled=$('levels').disabled=true}sim().then(learned).catch(e=>$('gen').textContent=e.message)};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({cat,v:Object.fromEntries(['users','rounds','routes','levels','skill','aim','div','seed','paste'].map(k=>[k,$(k).value]))}));
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body></html>
